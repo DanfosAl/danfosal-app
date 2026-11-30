@@ -955,6 +955,22 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   €780). Kärcher's invoices name 1.378-610.0 "NT 22/1 Ap Te L *EU": the Danfosal product was renamed
   from "NT 22/1 Ap L *EU" (`nameBefore` kept; its easyPOS name "NT 2211 Ap L" still links). NT 30/1
   Me Classic set to 0 too (owner), so all three are Out of stock and no website product shares a link.
+- **All 87 links checked, 30 Nov 2026** (website name and description, Kärcher's invoice name, both
+  prices): 75 right. Changed with the owner's OK: VC 3 -> VC 3 Plus 1.198-060.0 (the page describes the
+  Plus); Star 60 CC (unlinked) -> STAR E 60 CCM 1610; HD 9/20-4 -> HD 9/20-4 Classic 1.367-308.0 (not
+  the M Classic); SG 4/2 -> SG 4/2 Classic 1.092-301.0 (not the entry without a code); Rulopak
+  Degreaser 0.7L -> Rulopak KC Degreaser 0.75L 400039; Floor Pro Cleaner 1L -> CA 50 C ECO 6.296-053.0;
+  Floor Pro Deep Cleaner 10L (RM 69, not stocked) -> "not sold in the shop". 4 statuses followed (VC 3,
+  Degreaser, Floor Pro 1L in; HD 9/20-4 out). Left as they are: WD 5 (the page describes the WD 5 P,
+  the shop has the S), and the Star SC 4500 B / SC 5100 B, each with two catalogue entries in Danfosal.
+- **The owner's second count, 30 Nov 2026** (`dataFixes/stock-count-2026-11-30` part2, `stockNote`s):
+  VC 3 Plus 5 -> 0, STAR E 60 CCM 5 -> 1, HD 9/20-4 Classic 0 -> 1, HD 9/20-4 M Classic 2 -> 1, Star
+  SC4500B 7 -> 1, Star SC5100B 4 -> 1 and its second entry "STAR SC 5100 B FLOOR SCRUBBER MACHINE"
+  2 -> 0 (one machine, counted once; the SC 4500 B's second entry was already 0). New products:
+  "RM 69 FloorPro Deep Cleaner 10L" (€80, 0 in stock; sold in the shop, cost and Kärcher number to fill
+  in) linked to the website's Floor Pro Deep Cleaner 10L; "Rulopak Sanitary Anti-Lime Quick 0.7L" (€3,
+  20) linked to the website's 0.7L, and the old one renamed "... 5L" (€15, 24). Its cost (€0.84) may
+  belong to the 0.7L: to check. AI Commerce then showed 87 of 87 linked, 0 stock differences.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

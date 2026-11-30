@@ -1,12 +1,12 @@
 #  CHANGELOG - Danfosal App
 
 **Project:** Danfosal Business Intelligence App  
-**Version:** 1.4.13  
-**Last Updated:** November 20, 2026
+**Version:** 1.4.14  
+**Last Updated:** November 30, 2026
 
 ---
 
-## [Unreleased] - 2026-11-30 - Service › Find the sale; prices in Lek; the website's stock status and Lek prices set from the shop
+## [Released] - 2026-11-30 - Service › Find the sale; prices in Lek; the website's stock status and Lek prices set from the shop (version 1.4.14)
 
 Full details are in GOLDEN_MANIFEST.md, Findings #89 and #90.
 

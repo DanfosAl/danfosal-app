@@ -3,7 +3,7 @@
 
 **Audit Date:** February 9, 2026  
 **Auditor:** Senior Principal Software Architect & Lead Security Auditor  
-**Application Version:** 1.4.13 (from 18 Nov 2026 every release bumps it: devices update themselves, Finding #78; phones from the 1.4.4 APK on, Finding #80)  
+**Application Version:** 1.4.14 (from 18 Nov 2026 every release bumps it: devices update themselves, Finding #78; phones from the 1.4.4 APK on, Finding #80)  
 **Danfos Garanci Version:** 1.1.0 (separate Windows app; first installed September 13, 2026, last reinstalled October 7, 2026)  
 **Verdict:** ✅ **PRODUCTION-READY & SECURED**  
 **Last Updated:** October 9, 2026 — full audit of code, data, deployments and the shop PC, then the owner-only sign-in (Finding #64), the Danfos HQ audit (Finding #65) and HQ's briefing (Finding #66); see **CURRENT STATE** below, which wins wherever an older section disagrees  
@@ -897,7 +897,7 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
-#### **90. PRICES IN LEK, AND THE WEBSITE'S STOCK STATUS AND LEK PRICES SET FROM THE SHOP** — 🟡 **BUILT AND TESTED (November 30, 2026); waits for the release and for AI Commerce 4.12 on the website**
+#### **90. PRICES IN LEK, AND THE WEBSITE'S STOCK STATUS AND LEK PRICES SET FROM THE SHOP** — 🟡 **LIVE IN THE APP (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed); the website side waits for the owner to upload AI Commerce 4.12.0**
 
 Asked by the owner on 30 Nov 2026: "when I receive the machines that are out of stock in the web,
 the status on the web [should] change to in stock and not the amount", and prices set in Lek should
@@ -941,7 +941,7 @@ together (no WordPress add-on); the status changes right after a delivery is boo
 - **The website package:** `E:\AI Commerce\releases\ai-commerce-4.12.0.zip` (steps in
   `UPGRADE-4.12.md`), uploaded by the owner.
 
-#### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — 🟡 **BUILT AND TESTED (November 30, 2026); waits for the release**
+#### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 
 From the second deep dive (30 Nov 2026) the owner chose this one: of warranty and claims, the time
 goes into finding the sale when a machine comes back (not writing cards, Gewa forms or repair

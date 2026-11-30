@@ -897,7 +897,7 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
-#### **90. PRICES IN LEK, AND THE WEBSITE'S STOCK STATUS AND LEK PRICES SET FROM THE SHOP** — 🟡 **LIVE IN THE APP (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed); the website side waits for the owner to upload AI Commerce 4.12.0**
+#### **90. PRICES IN LEK, AND THE WEBSITE'S STOCK STATUS AND LEK PRICES SET FROM THE SHOP** — ✅ **LIVE (November 30, 2026: the app in version 1.4.14; AI Commerce 4.12.0 on the website the same afternoon)**
 
 Asked by the owner on 30 Nov 2026: "when I receive the machines that are out of stock in the web,
 the status on the web [should] change to in stock and not the amount", and prices set in Lek should
@@ -940,6 +940,21 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   stand-in data: 25,000 L = €278.52 at 89.76, € and back, and what Save writes in both cases.
 - **The website package:** `E:\AI Commerce\releases\ai-commerce-4.12.0.zip` (steps in
   `UPGRADE-4.12.md`), uploaded by the owner.
+- **Installed, 30 Nov 2026:** the first upload was unpacked one folder too high (`public_html/danfos-ai/`,
+  which exposed an unconfigured `setup.php`); at the owner's request Claude moved the zip into the app
+  folder, sent the 36 misplaced items to the cPanel Trash, unpacked it in place and checked from
+  outside (`apply_website` answers, `/danfos-ai/setup.php` 404). `config.php` and `storage/` untouched.
+- **First run, 30 Nov 2026:** the owner counted first: 9 products the app still had (35 units, e.g.
+  K 4 Universal x3, Inox Shine Plus x23) are not in the shop and were set to 0
+  (`dataFixes/stock-count-2026-11-30` keeps the old counts; each has a `stockNote`); NT 70/2 Me
+  Classic is there (1). Then `--website-only` changed 7 statuses (6 to Out of stock, NT 70/2 to In
+  stock); the public shop showed them so; a dry run afterwards wanted nothing.
+- **Links fixed, 30 Nov 2026** (AI Commerce `link_save`, in the owner's logged-in panel): website
+  "Karcher NT 22/1" -> 1.378-600.0 NT 22/1 Ap L; "Karcher NT 22/1 Ap TE L" -> 1.378-610.0 (was the
+  NT 30/1 Tact); "Karcher Nt 30/1" -> 1.428-568.0 NT 30/1 Me Classic Edition (was the NT 30/1 Tact,
+  €780). Kärcher's invoices name 1.378-610.0 "NT 22/1 Ap Te L *EU": the Danfosal product was renamed
+  from "NT 22/1 Ap L *EU" (`nameBefore` kept; its easyPOS name "NT 2211 Ap L" still links). NT 30/1
+  Me Classic set to 0 too (owner), so all three are Out of stock and no website product shares a link.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

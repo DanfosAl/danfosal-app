@@ -1,11 +1,11 @@
 {
-  "version": "1.4.13",
-  "date": "2026-11-20",
-  "notes": "Instagram: 'BD 35/15' and words taught with 'This means...' are recognised in Asked about a product; the bot warning names OpenAI and says where to fix a dead key.",
+  "version": "1.4.14",
+  "date": "2026-11-30",
+  "notes": "Service > Find the sale: who bought a machine that came back, by receipt, phone, model, serial, name or date. Prices in Lek, counted in euros at the day's official rate. The website's stock status and Lek prices set from the shop (with AI Commerce 4.12).",
   "minNative": "1.4.2",
-  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.13/Danfosal-App-1.4.13.apk",
-  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.13/danfosal-www-1.4.13.zip",
-  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.13/Danfosal-App-Setup-1.4.13.exe",
-  "bundleSha256": "b02e7167af406a0af8d66375f05e655334afa7756f625c556013fd5dae08283e",
-  "bundleBytes": 430176
+  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.14/Danfosal-App-1.4.14.apk",
+  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.14/danfosal-www-1.4.14.zip",
+  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.14/Danfosal-App-Setup-1.4.14.exe",
+  "bundleSha256": "a80bad0c707d2f3528f93f17667e6678576e2e43fe3d4105732fe462f247506b",
+  "bundleBytes": 441012
 }

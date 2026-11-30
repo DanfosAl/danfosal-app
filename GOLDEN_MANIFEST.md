@@ -971,6 +971,14 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   in) linked to the website's Floor Pro Deep Cleaner 10L; "Rulopak Sanitary Anti-Lime Quick 0.7L" (€3,
   20) linked to the website's 0.7L, and the old one renamed "... 5L" (€15, 24). Its cost (€0.84) may
   belong to the 0.7L: to check. AI Commerce then showed 87 of 87 linked, 0 stock differences.
+- **Prices checked, 30 Nov 2026:** of 87 linked products 39 had the same price on both sides. The
+  owner decided: Rulopak 0.7L €5 / 5L €10 as in Danfosal (the website's €3 / €15 replaced for Alcohol
+  Plus, Degreaser and Inox Shine 0.7L, Car Shampoo, Descaler and Floor Pro 5L, through the signed
+  `apply_website`; the Degreaser at €3 was below cost); the 7 website offers stay and Danfosal took
+  them (Blancus Ride On 85 €10,000, BD 50/70 €9,200, Star SC4500B €2,500, K 7 Power Home €690, SC 2
+  €140, SC 3 €185, HD 9/20-4 Classic €1,499; in the price history, so on the EasyPOS price list); the
+  32 other differences are left as they are. Afterwards 52 of 87 matched (the rest: those 32 and 3
+  rounding cases). The anti-lime keeps its own prices (0.7L €3, 5L €15).
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

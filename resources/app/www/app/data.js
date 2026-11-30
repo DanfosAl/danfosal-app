@@ -333,9 +333,11 @@ export async function loadAll() {
     // Owner decisions kept in settings: receipt names that are services (Stock > Link receipt
     // items), lookalike customer names confirmed to be different people (Customers > Review), and
     // how prices are suggested (the profit asked for, and suggestions kept as they were).
-    let receiptServices = [], notSameCustomers = [], monthlyTarget = MONTHLY_TARGET_DEFAULT, pricing = {}, orderReceiptNotSame = [];
+    let receiptServices = [], notSameCustomers = [], monthlyTarget = MONTHLY_TARGET_DEFAULT, pricing = {}, orderReceiptNotSame = [], exchangeRate = null;
     try {
-        const [s, r, g, pr, orc] = await Promise.all([getDoc(doc(db, 'settings', 'receiptNames')), getDoc(doc(db, 'settings', 'customerReview')), getDoc(doc(db, 'settings', 'targets')), getDoc(doc(db, 'settings', 'pricing')), getDoc(doc(db, 'settings', 'orderReceipts'))]);
+        // The day's official rate (Bank of Albania), written by the shop PC's website sync: prices in Lek.
+        const [s, r, g, pr, orc, fx] = await Promise.all([getDoc(doc(db, 'settings', 'receiptNames')), getDoc(doc(db, 'settings', 'customerReview')), getDoc(doc(db, 'settings', 'targets')), getDoc(doc(db, 'settings', 'pricing')), getDoc(doc(db, 'settings', 'orderReceipts')), getDoc(doc(db, 'settings', 'exchangeRate'))]);
+        if (fx.exists()) exchangeRate = fx.data();
         if (orc.exists()) orderReceiptNotSame = orc.data().notSame || [];
         if (s.exists()) receiptServices = s.data().services || [];
         if (r.exists()) notSameCustomers = r.data().notSame || [];
@@ -355,7 +357,7 @@ export async function loadAll() {
     const receiptPairs = pairOrdersWithReceipts(orders, sales, { notSame: new Set(orderReceiptNotSame), orderTime, saleTime });
     const salesById = new Map(sales.map(s => [s._id, s]));
     orders.forEach(o => { const p = receiptPairs.pairs.get(o._id); if (!p) return; o._receipt = p.saleId; const s = salesById.get(p.saleId); if (s) s._onlineOrder = o._id; });
-    return { receiptPairs, products, sales, orders, customers, tickets, warranties, debts, debtors, corrections, expenses, creditors, predictions, orderLines, returns, recurring, botOrders, receiptServices, notSameCustomers, monthlyTarget, pricing, websiteProposals, websiteSync, loadedAt: Date.now() };
+    return { receiptPairs, products, sales, orders, customers, tickets, warranties, debts, debtors, corrections, expenses, creditors, predictions, orderLines, returns, recurring, botOrders, receiptServices, notSameCustomers, monthlyTarget, pricing, websiteProposals, websiteSync, exchangeRate, loadedAt: Date.now() };
 }
 
 // ---- costs that repeat every month (rent, salaries, the accountant)

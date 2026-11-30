@@ -12,6 +12,11 @@
 //    "Take from stock" like any older order. An order the owner already typed in by hand is linked,
 //    not copied twice.
 // 4. Writes `websiteSync/status` (when, what happened, any error) for the app to show.
+// 5. (owner, 30 Nov 2026) Reads the Bank of Albania's official rate into settings/exchangeRate and
+//    recounts the euro price of products priced in Lek. Then changes two things on the website by
+//    itself, only on linked products (website-apply.mjs, AI Commerce 4.12 apply_website): the stock
+//    status both ways (in stock / out of stock, no quantity), and for Lek products the euro price
+//    and the line "Çmimi: 25.000 Lekë". Their codes get no price proposals: the shop sets those.
 //
 // Every request to the website is signed (HMAC-SHA256 of "<time>\n<body>") with the secret made in
 // AI Commerce > Cilësimet. No Danfosal key ever goes to the web server.
@@ -20,6 +25,9 @@
 //   node website-sync.mjs --push-only   only send the products to AI Commerce (no Firestore writes)
 //   node website-sync.mjs               the daily run
 //   node website-sync.mjs --daily       the same, skipped if today's run already succeeded
+//   node website-sync.mjs --website-only  only 5: the rate, Lek prices, the website's stock status
+//                                       and Lek prices (Danfosal App runs it after a delivery is
+//                                       booked or a Lek price is saved); prints a JSON summary last
 //
 // Settings: website-sync.local.json next to this file (git-ignored): { "url": ".../sync.php",
 // "secret": "<64 hex>" }. Reports: C:\Danfosal\Reports\website-sync\ (they name customers; this
@@ -30,6 +38,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, unlinkSy
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BOA_URL, parseBoaRate, lekRecount, websiteChanges, lekCodes } from './website-apply.mjs';
 
 const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -37,6 +46,7 @@ const args = new Set(process.argv.slice(2));
 const DRY = args.has('--dry-run');
 const PUSH_ONLY = args.has('--push-only');
 const DAILY = args.has('--daily');          // the scheduled task: only the first good run of the day
+const WEBSITE_ONLY = args.has('--website-only');
 const VAT = 1.2;
 const DAY = 86400000;
 const SALES_WINDOW_DAYS = 90;
@@ -138,6 +148,7 @@ function snapshotFrom({ products, sales, orders, toOrder }) {
 
 function priceProposals(catalogue, products, existing, lastSeen) {
     const byCode = new Map(products.map(p => [fold(codeOf(p)), p]));
+    const lek = lekCodes(products);
     const out = { create: [], resolve: [], shared: [], shopMoved: [] };
     // Two website products linked to one shop product (a wrong link in AI Commerce) would take
     // turns writing the same proposal every morning. Leave that product out and say so instead.
@@ -149,6 +160,8 @@ function priceProposals(catalogue, products, existing, lastSeen) {
         if ((uses.get(fold(w.code)) || []).length > 1) continue;
         const p = byCode.get(fold(w.code));
         if (!p) continue;
+        // Priced in Lek: this sync sets the website's price itself, so nothing to ask.
+        if (lek.has(fold(w.code))) { if (existing.get(p._id)?.status === 'pending') out.resolve.push(p._id); continue; }
         const shopPrice = Number(p.price) || 0;
         const webPrice = Number(w.price);
         const current = existing.get(p._id);
@@ -219,6 +232,77 @@ function orderImports(webOrders, danfosalOrders, products) {
     return plan;
 }
 
+// ------------------------------------------------------------------ the day's rate, Lek prices, the website's own changes
+
+// The Bank of Albania's official rate, read once a day; the last one kept when the page can't be read.
+async function dayRate(db) {
+    const ref = db.collection('settings').doc('exchangeRate');
+    const stored = (await ref.get()).data() || null;
+    const today = new Date().toLocaleDateString('sv-SE');
+    if (stored && stored.fetchedOn === today && stored.lekPerEur > 0) return stored;
+    try {
+        const response = await fetch(BOA_URL, { headers: { 'User-Agent': 'Mozilla/5.0 (Danfosal website sync)' }, signal: AbortSignal.timeout(25000) });
+        const parsed = response.ok ? parseBoaRate(await response.text()) : null;
+        if (!parsed) throw new Error(`HTTP ${response.status}, no EUR rate on the page`);
+        const rate = { lekPerEur: parsed.lekPerEur, date: parsed.date, source: 'Bank of Albania', fetchedOn: today, fetchedAt: new Date() };
+        if (!DRY) await ref.set(rate);
+        log(`Rate: 1 EUR = ${rate.lekPerEur} L (Bank of Albania, ${rate.date || 'date not shown'})`);
+        return rate;
+    } catch (error) {
+        log(`Rate: the Bank of Albania page could not be read (${error.message})${stored ? `; keeping ${stored.lekPerEur} L of ${stored.date}` : '; no rate yet, Lek prices wait'}`);
+        return stored;
+    }
+}
+
+// Lek-priced products: their euro price at today's rate (in Firestore and in this run's copy).
+async function recountLek(db, products, rate) {
+    const moves = lekRecount(products, rate && rate.lekPerEur);
+    moves.forEach(m => log(`  Lek price: ${m.name}: ${m.before} € -> ${m.price} € at ${rate.lekPerEur}`));
+    if (moves.length && !DRY) {
+        const batch = db.batch();
+        moves.forEach(m => batch.update(db.collection('products').doc(m.id), { price: m.price }));
+        await batch.commit();
+    }
+    const byId = new Map(moves.map(m => [m.id, m.price]));
+    products.forEach(p => { if (byId.has(p._id)) p.price = byId.get(p._id); });
+    return moves.length;
+}
+
+// The website's stock status and Lek prices, set from the shop (AI Commerce 4.12 or newer).
+async function applyToWebsite(s, catalogue, products, rate) {
+    const changes = websiteChanges(catalogue, products, rate && rate.lekPerEur);
+    changes.stock.forEach(c => log(`  website stock: ${c.name}: ${c.from} -> ${c.status}`));
+    changes.prices.forEach(c => log(`  website price: ${c.name}: ${c.lek ? `${c.regular_price} € (${c.lek} L)` : 'Lek line off (euro price again)'}`));
+    changes.skipped.forEach(c => log(`  website left alone: ${c.name}: ${c.why}`));
+    const result = { stockChanged: 0, pricesChanged: 0, skipped: changes.skipped.length, failed: 0, wanted: changes.stock.length + changes.prices.length };
+    if (DRY || !result.wanted) return result;
+    try {
+        const done = await website(s, { action: 'apply_website', stock: changes.stock.map(({ id, status }) => ({ id, status })), prices: changes.prices.map(({ id, regular_price, lek }) => ({ id, regular_price, lek })) });
+        result.stockChanged = (done.changed || []).filter(c => c.stock_status).length;
+        result.pricesChanged = (done.changed || []).filter(c => 'regular_price' in c || 'lek' in c).length;
+        result.failed = (done.failed || []).length;
+        (done.failed || []).forEach(f => log(`  website change FAILED for product ${f.id}: ${f.error}`));
+        log(`Website: ${result.stockChanged} stock status(es) and ${result.pricesChanged} Lek price(s) changed${result.failed ? `, ${result.failed} failed` : ''}`);
+    } catch (error) {
+        // AI Commerce older than 4.12 doesn't know apply_website: the rest of the sync goes on.
+        result.error = /nuk njihet/i.test(error.message) ? 'AI Commerce 4.12 is not on the website yet' : error.message;
+        log(`Website changes not made: ${result.error}`);
+    }
+    return result;
+}
+
+// --website-only: the rate, Lek prices and the website's stock status/Lek prices, nothing else.
+async function websiteOnly(s, db) {
+    const rate = await dayRate(db);
+    const products = (await db.collection('products').get()).docs.map(d => ({ _id: d.id, ...d.data() }));
+    const lekMoved = await recountLek(db, products, rate);
+    const catalogue = (await website(s, { action: 'website_catalogue' })).products || [];
+    const applied = await applyToWebsite(s, catalogue, products, rate);
+    const summary = { ok: !applied.error, rate: rate ? rate.lekPerEur : null, lekRecounted: lekMoved, ...applied };
+    if (!DRY) await db.collection('websiteSync').doc('status').set({ lastApply: { ...summary, at: new Date() } }, { merge: true }).catch(() => { });
+    return summary;
+}
+
 // ------------------------------------------------------------------ run
 
 async function main() {
@@ -226,21 +310,34 @@ async function main() {
     const started = new Date();
     const today = started.toLocaleDateString('sv-SE');           // YYYY-MM-DD, local time
     const doneFile = join(REPORTS, 'last-success.txt');
-    if (DAILY && existsSync(doneFile) && readFileSync(doneFile, 'utf8').trim() === today) return;
+    if (DAILY && !WEBSITE_ONLY && existsSync(doneFile) && readFileSync(doneFile, 'utf8').trim() === today) return;
     // One run at a time: the 07:30 trigger and the logon trigger can fire together (17 Oct 2026).
     // A lock older than 15 minutes is left over from a crashed run and is taken over.
     const lockFile = join(REPORTS, 'running.lock');
-    if (existsSync(lockFile) && Date.now() - statSync(lockFile).mtimeMs < 15 * 60000) return;
+    if (existsSync(lockFile) && Date.now() - statSync(lockFile).mtimeMs < 15 * 60000) {
+        if (WEBSITE_ONLY) console.log(JSON.stringify({ ok: false, error: 'The website sync is already running; it makes these changes too.' }));
+        return;
+    }
     try { writeFileSync(lockFile, String(process.pid)); } catch { }
     process.on('exit', () => { try { unlinkSync(lockFile); } catch { } });
-    log(`\n=== ${started.toISOString()} ${DRY ? '(dry run)' : PUSH_ONLY ? '(push only)' : ''}`);
+    log(`\n=== ${started.toISOString()} ${DRY ? '(dry run)' : PUSH_ONLY ? '(push only)' : WEBSITE_ONLY ? '(website only)' : ''}`);
     const s = settings();
     const { initializeFirebase } = require('../../resources/app/firebase-admin-config.js');
     const db = initializeFirebase();
+    if (WEBSITE_ONLY) {
+        let summary;
+        try { summary = await websiteOnly(s, db); }
+        catch (error) { summary = { ok: false, error: String(error.message || error).slice(0, 300) }; log(`FAILED: ${summary.error}`); process.exitCode = 1; }
+        finally { await db.terminate().catch(() => { }); }
+        console.log(JSON.stringify(summary));                    // the last line: Danfosal App reads it
+        return;
+    }
     // The AI Commerce panel lives next to sync.php: Danfosal App links to it from Stock > Website.
     const status = { lastRunAt: started, ok: false, dryRun: DRY, panelUrl: s.url.replace(/sync\.php$/, 'index.php') };
     try {
         const danfosal = await readDanfosal(db);
+        const rate = await dayRate(db);
+        const lekMoved = await recountLek(db, danfosal.products, rate);
         const snapshot = snapshotFrom(danfosal);
         log(`Danfosal: ${snapshot.length} products, ${snapshot.filter(p => p.cost_net).length} with a cost, ${snapshot.filter(p => p.incoming).length} on order`);
 
@@ -256,6 +353,7 @@ async function main() {
         const after = new Date(Date.now() - ORDER_WINDOW_DAYS * DAY).toISOString();
         const webOrders = (await website(s, { action: 'website_orders', after })).orders || [];
         log(`Website: ${catalogue.length} products (${catalogue.filter(c => c.code).length} linked), ${webOrders.length} orders since ${after.slice(0, 10)}`);
+        const applied = await applyToWebsite(s, catalogue, danfosal.products, rate);
 
         const stateRef = db.collection('websiteSync').doc('state');
         const state = (await stateRef.get()).data() || {};
@@ -288,6 +386,8 @@ async function main() {
             ok: true, proposalsNew: prices.create.length, proposalsResolved: prices.resolve.length,
             sharedLinks: prices.shared.map(x => x.names.join(' + ')), shopPricesMoved: prices.shopMoved.length,
             ordersNew: orders.create.length, ordersUpdated: orders.update.length, ordersLinked: orders.link.length,
+            rate: rate ? { lekPerEur: rate.lekPerEur, date: rate.date || null } : null, lekRecounted: lekMoved,
+            websiteStockChanged: applied.stockChanged, websitePricesChanged: applied.pricesChanged, websiteApplyError: applied.error || null,
             finishedAt: new Date()
         });
         try { writeFileSync(doneFile, today); } catch { }

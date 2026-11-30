@@ -11,6 +11,7 @@ import { db, doc, writeBatch, arrayUnion } from './firebase.js';
 import { esc, int, icon, plural, day, money2, toast, openModal } from './ui.js';
 import { toMs } from './data.js';
 import { historyEntry } from './pricing.js';
+import { priceFields, rateOf } from './lek.js';
 
 const SHOWN_HISTORY = 15;
 const decided = p => p.status === 'accepted' || p.status === 'ignored' || p.status === 'resolved';
@@ -76,7 +77,7 @@ export function renderWebsite(ctx) {
             const here = products.get(p.productId);
             const before = here ? Number(here.price) || 0 : p.shopPrice;
             // Kept in the price history, so it goes on the EasyPOS price list (Stock › Prices).
-            if (use && here) batch.update(doc(db, 'products', p.productId), { price: p.websitePrice, priceHistory: arrayUnion(historyEntry(p.websitePrice, before, 'Website price')) });
+            if (use && here) batch.update(doc(db, 'products', p.productId), { ...priceFields(here, p.websitePrice, rateOf(ctx.model.exchangeRate)), priceHistory: arrayUnion(historyEntry(p.websitePrice, before, 'Website price')) });
             batch.update(doc(db, 'websitePriceProposals', p._id), { status: use ? 'accepted' : 'ignored', decidedAt: Date.now(), previousShopPrice: before });
         });
         await batch.commit();

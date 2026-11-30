@@ -29,7 +29,8 @@ export const NAV = [
         ['Phone numbers', 'customers.html#phones', 'call']] },
     { id: 'service', label: 'Service', icon: 'build', href: 'service.html', pages: [
         ['Repairs', 'service.html#tickets', 'build'],
-        ['Warranty cards', 'service.html#warranties', 'verified']] },
+        ['Warranty cards', 'service.html#warranties', 'verified'],
+        ['Find the sale', 'service.html#find', 'manage_search']] },
     { id: 'money', label: 'Money', icon: 'account_balance_wallet', href: 'money.html', pages: [
         ['Owed to you', 'money.html#owed', 'account_balance_wallet'],
         ['You owe', 'money.html#owe', 'local_shipping'],
@@ -143,6 +144,7 @@ const SYNONYMS = {
     'customers.html#phones': 'phone numbers telephone instagram missing',
     'service.html#tickets': 'repair servis riparim ticket',
     'service.html#warranties': 'warranty garanci certificate',
+    'service.html#find': 'find sale who bought serial number receipt kupon fature warranty machine came back kush e bleu',
     'settings.html#health': 'data health check duplicates firebase connection negative stock count fix',
     'settings.html#tools': 'ocr debug text backup export json tools',
     'money.html#owed': 'owed debts borxh debitor kredit payment pagesa',

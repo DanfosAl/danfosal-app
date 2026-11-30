@@ -5,12 +5,16 @@
 // The tool lives in the repository on this PC, like the EasyPOS watchdog, and runs on the PC's
 // Node (falling back to Electron's own, as plain Node). One run at a time: a second press while one
 // is going gets the same result. Kept apart from main.js so it can be tested with plain Node.
+//
+// The website sync runs the same way (30 Nov 2026): after a delivery is booked or a Lek price is
+// saved, `website-sync.mjs --website-only` sets the website's stock status and Lek prices at once.
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
 const AUTOPILOT = process.env.DANFOSAL_AUTOPILOT || 'E:\\DanfosalApp\\tools\\paper-autopilot\\autopilot.js';
-let running = null;
+const WEBSITE_SYNC = process.env.DANFOSAL_WEBSITE_SYNC || 'E:\\DanfosalApp\\tools\\website-sync\\website-sync.mjs';
+const running = new Map();          // one run per tool at a time
 
 function nodeBinary(execPath) {
     const system = [process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter(Boolean)
@@ -19,9 +23,9 @@ function nodeBinary(execPath) {
 }
 
 function runAutopilot({ script = AUTOPILOT, args = ['--now'], execPath = process.execPath, timeoutMs = 10 * 60 * 1000 } = {}) {
-    if (!fs.existsSync(script)) return Promise.resolve({ ok: false, error: `The Paper Autopilot isn't at ${script}` });
-    if (running) return running;
-    running = new Promise(resolve => {
+    if (!fs.existsSync(script)) return Promise.resolve({ ok: false, error: `The tool isn't at ${script}` });
+    if (running.has(script)) return running.get(script);
+    const run = new Promise(resolve => {
         const { cmd, env } = nodeBinary(execPath);
         const child = spawn(cmd, ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', script, ...args],
             { cwd: path.dirname(script), env: { ...process.env, ...env }, windowsHide: true });
@@ -41,8 +45,11 @@ function runAutopilot({ script = AUTOPILOT, args = ['--now'], execPath = process
                 resolve({ ok: false, error: (said ? said[0] : text || `stopped with code ${code}`).trim().slice(-400) });
             }
         });
-    }).finally(() => { running = null; });
-    return running;
+    }).finally(() => { running.delete(script); });
+    running.set(script, run);
+    return run;
 }
 
-module.exports = { runAutopilot, AUTOPILOT };
+const runWebsiteSync = () => runAutopilot({ script: WEBSITE_SYNC, args: ['--website-only'], timeoutMs: 4 * 60 * 1000 });
+
+module.exports = { runAutopilot, runWebsiteSync, AUTOPILOT, WEBSITE_SYNC };

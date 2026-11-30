@@ -13,7 +13,9 @@ import { renderWebsite } from './website.js';
 import { renderNextOrder, nextOrderCount } from './nextorder.js';
 import { renderPrices, losingCount, explainPrice, euro } from './prices.js';
 import { pricingBasis, suggestPrice, historyEntry, REASONS } from './pricing.js';
-import { db, collection, doc, addDoc, updateDoc, deleteDoc, increment, arrayUnion, arrayRemove, writeBatch } from './firebase.js';
+import { db, collection, doc, addDoc, updateDoc, deleteDoc, increment, arrayUnion, arrayRemove, writeBatch, deleteField } from './firebase.js';
+import { isLek, rateOf, lekText, lekFields, roundLek, eurFromLek } from './lek.js';
+import { updateWebsiteNow } from './websitenow.js';
 import { esc, eur, int, icon, plural, day, fold, money2, toast, openDrawer, openModal } from './ui.js';
 import {
     VAT, SALES_WINDOW_DAYS,
@@ -85,7 +87,7 @@ function renderCatalogue(ctx) {
             <tr data-id="${esc(r.p._id)}" tabindex="0">
                 <td class="name"><b>${esc(r.p.name)}</b><span>${esc([r.p.code, r.p.producer].filter(Boolean).join(' · '))}</span></td>
                 <td class="n ${r.stock <= 0 ? 'zero' : ''}">${int(r.stock)}${r.needsCount ? ' <span class="chip warn">count</span>' : ''}</td>
-                <td class="n">${Number(r.p.price) ? money2(r.p.price) : '–'}</td>
+                <td class="n">${Number(r.p.price) ? money2(r.p.price) : '–'}${isLek(r.p) ? `<span class="muted" style="display:block;font-size:11px">${esc(lekText(r.p.priceLek))}</span>` : ''}</td>
                 <td class="n">${r.netCost ? money2(r.netCost) : '<span class="chip warn">missing</span>'}</td>
                 <td class="n">${r.margin === null ? '–' : Math.round(r.margin * 100) + '%'}</td>
                 <td class="n ${r.sold ? '' : 'muted'}">${int(r.sold)}</td>
@@ -115,6 +117,7 @@ function renderCatalogue(ctx) {
 
 function productDrawer(ctx, p) {
     const isNew = !p;
+    const rate = rateOf(ctx.model.exchangeRate);
     p = p || { name: '', code: '', producer: 'Karcher', price: 0, baseCost: 0, stock: 0 };
     const netCost = productNetCost(p);
     const sold = isNew ? 0 : (ctx.a.soldUnits[p._id] || 0);
@@ -139,7 +142,10 @@ function productDrawer(ctx, p) {
                 <label class="fld wide">Name<input id="pf-name" value="${esc(p.name)}" required></label>
                 <label class="fld">Producer<input id="pf-producer" value="${esc(p.producer || '')}" required></label>
                 <label class="fld">Code<input id="pf-code" value="${esc(p.code || '')}"></label>
-                <label class="fld">Price, incl. VAT (€)<input id="pf-price" type="number" min="0" step="0.01" value="${Number(p.price) || ''}"></label>
+                <label class="fld">Price, incl. VAT
+                    <span style="display:flex;gap:6px"><input id="pf-price" type="number" min="0" step="${isLek(p) ? 1 : 0.01}" value="${isLek(p) ? Number(p.priceLek) : Number(p.price) || ''}" style="flex:1;min-width:0">
+                        <select id="pf-cur" aria-label="Currency of the price" style="width:auto"><option value="EUR"${isLek(p) ? '' : ' selected'}>€</option><option value="ALL"${isLek(p) ? ' selected' : ''}${rate || isLek(p) ? '' : ' disabled'}>L</option></select></span>
+                    <span class="hint" id="pf-price-hint"></span></label>
                 <label class="fld">Net cost, excl. VAT (€)<input id="pf-cost" type="number" min="0" step="0.01" value="${netCost ? r2(netCost) : ''}">
                     <span class="hint" id="pf-cost-hint">${netCost ? `Cost incl. VAT: €${money2(netCost * VAT)}` : 'Missing: profit on this product is unknown until you enter it.'}</span></label>
                 <div class="fld wide price-sug" id="pf-sug" aria-live="polite"></div>
@@ -160,6 +166,24 @@ function productDrawer(ctx, p) {
                ${isNew ? '' : `<button class="btn ghost" type="button" id="pf-delete" style="margin-left:auto;color:var(--bad)">${icon('delete')}Delete</button>`}`
     });
 
+    // Prices in Lek (30 Nov 2026): typed in Lek, counted in euros at the day's official rate.
+    const priceInput = el.querySelector('#pf-price'), curInput = el.querySelector('#pf-cur');
+    const fx = ctx.model.exchangeRate;
+    const showPriceHint = () => {
+        const hint = el.querySelector('#pf-price-hint'), v = Number(priceInput.value) || 0;
+        if (curInput.value === 'ALL') {
+            hint.textContent = !rate ? 'The day’s rate isn’t known yet: the shop PC’s website sync brings it.'
+                : `= €${money2(eurFromLek(v, rate))} at ${rate} L per € (Bank of Albania${fx && fx.date ? ', ' + day(Date.parse(fx.date)) : ''}). The website shows ${lekText(v)} next to €${Math.round(v / rate)}.`;
+        } else hint.textContent = rate ? '' : 'L (Lek) needs the day’s rate, which the shop PC’s website sync brings.';
+    };
+    curInput.addEventListener('change', () => {
+        const v = Number(priceInput.value) || 0;
+        if (rate && v) priceInput.value = curInput.value === 'ALL' ? roundLek(v * rate) : eurFromLek(v, rate);
+        priceInput.step = curInput.value === 'ALL' ? '1' : '0.01';
+        showPriceHint();
+    });
+    priceInput.addEventListener('input', showPriceHint);
+    showPriceHint();
     const costInput = el.querySelector('#pf-cost');
     // The suggested price for this cost (Stock › Prices explains the rules).
     const basis = pricingBasis(ctx.model, ctx.a);
@@ -177,7 +201,7 @@ function productDrawer(ctx, p) {
     showSuggestion();
     el.querySelector('#pf-sug').addEventListener('click', e => {
         if (!sug) return;
-        if (e.target.closest('[data-sug-use]')) el.querySelector('#pf-price').value = sug.price;
+        if (e.target.closest('[data-sug-use]')) { priceInput.value = curInput.value === 'ALL' && rate ? roundLek(sug.price * rate) : sug.price; showPriceHint(); }
         if (e.target.closest('[data-sug-why]')) explainPrice(sug, el.querySelector('#pf-name').value || 'This product', basis);
     });
     el.querySelector('#pf-name').addEventListener('change', () => { if (isNew) showSuggestion(); });
@@ -198,10 +222,16 @@ function productDrawer(ctx, p) {
         const v = id => el.querySelector(id).value.trim();
         const err = el.querySelector('#pf-err');
         const name = v('#pf-name'), producer = v('#pf-producer');
-        const price = Number(v('#pf-price')) || 0, baseCost = Number(v('#pf-cost')) || 0, stock = Math.round(Number(v('#pf-stock')) || 0);
-        const problem = !name ? 'Enter a product name.' : !producer ? 'Enter the producer (e.g. Karcher).' : price < 0 || baseCost < 0 ? 'Price and cost can’t be negative.' : '';
+        const typed = Number(v('#pf-price')) || 0, baseCost = Number(v('#pf-cost')) || 0, stock = Math.round(Number(v('#pf-stock')) || 0);
+        const inLek = curInput.value === 'ALL';
+        const problem = !name ? 'Enter a product name.' : !producer ? 'Enter the producer (e.g. Karcher).' : typed < 0 || baseCost < 0 ? 'Price and cost can’t be negative.'
+            : inLek && !rate ? 'The day’s rate isn’t known yet, so a Lek price can’t be counted in euros. Use € for now.' : '';
         if (problem) { err.textContent = problem; err.hidden = false; return; }
-        const data = { name, code: v('#pf-code'), producer, price, baseCost, cost: r2(baseCost * VAT), stock };
+        // A Lek price keeps the Lek and its euros at the day's rate; back to euros drops the Lek.
+        const priceData = inLek ? lekFields(typed, rate) : { price: typed, ...(!isNew && isLek(p) ? { priceCurrency: deleteField(), priceLek: deleteField() } : {}) };
+        const price = priceData.price;
+        const lekChanged = inLek ? !isLek(p) || Number(p.priceLek) !== priceData.priceLek : isLek(p);
+        const data = { name, code: v('#pf-code'), producer, ...priceData, baseCost, cost: r2(baseCost * VAT), stock };
         const btn = el.querySelector('#pf-save'); btn.disabled = true;
         try {
             // A price change is kept in the product's price history (Stock › Prices shows how it sold since).
@@ -209,6 +239,7 @@ function productDrawer(ctx, p) {
             else await updateDoc(doc(db, 'products', p._id), { ...data, ...(Math.abs(price - (Number(p.price) || 0)) >= 0.01 ? { priceHistory: arrayUnion(historyEntry(price, p.price, 'Catalogue')) } : {}) });
             toast(isNew ? `${name} created` : `${name} saved`);
             close(); await ctx.reload();
+            if (lekChanged) updateWebsiteNow();           // the website's Lek price now, from the shop PC
         } catch (e) { btn.disabled = false; err.textContent = `Couldn't save: ${e.message}`; err.hidden = false; }
     });
 

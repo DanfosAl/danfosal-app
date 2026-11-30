@@ -1,4 +1,4 @@
-// Service workspace: repair tickets and warranty cards.
+// Service workspace: repair tickets, warranty cards, and Find the sale (who bought a machine that came back).
 //
 // Tickets are the same serviceTickets records Danfos Garanci and the classic Service page use,
 // with the same status values. Saves follow Garanci's rule (WarrantyApp/www/js/service-model.js):
@@ -8,8 +8,9 @@
 import { bootWorkspace } from './workspace.js';
 import { warrantyRemoveDialog } from './warrantyreturn.js';
 import { nextCertNo, addMonths, PARTS_MONTHS, LABOUR_MONTHS } from './warranty.js';
-import { db, collection, doc, addDoc, runTransaction, writeBatch, deleteDoc, deleteField, Timestamp } from './firebase.js';
-import { esc, int, icon, plural, day, fold, money2, toast, openDrawer, openModal } from './ui.js';
+import { db, collection, doc, addDoc, runTransaction, writeBatch, deleteDoc, deleteField, Timestamp, getDocs, query, where } from './firebase.js';
+import { machineDirectory, findSales, serialIndex } from './findsale.js';
+import { esc, int, icon, plural, day, fold, money2, eur, toast, openDrawer, openModal } from './ui.js';
 import { DAY, toMs, saleTime, orderTime, customerDirectory, realSerial, soldOrder, saleInvoiceNumber, shortInvoice
 } from './data.js';
 
@@ -248,18 +249,19 @@ function newTicketDrawer(ctx, preset) {
         body: `<form class="form-grid" id="nt" novalidate>
                 <label class="fld wide">Customer<input id="nt-name" list="nt-customers" value="${esc(preset.customerName || '')}" autocomplete="off" required></label>
                 <datalist id="nt-customers">${named.slice(0, 600).map(e => `<option value="${esc(e.name)}">`).join('')}</datalist>
-                <label class="fld">Phone<input id="nt-phone" type="tel" placeholder="+355 6…"></label>
-                <label class="fld">Serial number<input id="nt-serial"></label>
+                <label class="fld">Phone<input id="nt-phone" type="tel" placeholder="+355 6…" value="${esc(preset.phone || '')}"></label>
+                <label class="fld">Serial number<input id="nt-serial" value="${esc(preset.serial || '')}"></label>
                 <div class="wide" id="nt-machines"></div>
-                <label class="fld wide">Machine<input id="nt-product" list="nt-products" autocomplete="off" required></label>
+                <label class="fld wide">Machine<input id="nt-product" list="nt-products" autocomplete="off" value="${esc(preset.productName || '')}" required></label>
                 <datalist id="nt-products">${ctx.model.products.map(p => `<option value="${esc(p.name)}">`).join('')}</datalist>
                 <label class="fld wide">What's wrong<textarea id="nt-issue" rows="3" required></textarea></label>
                 <p class="err wide" id="nt-err" hidden></p>
             </form>`,
         foot: `<button class="btn primary" type="button" id="nt-save">${icon('check')}Create repair</button>`
     });
-    let link = null;
+    let link = preset.link || null;
     const machinesBox = el.querySelector('#nt-machines');
+    const fixed = !!(preset.link || preset.cardId);    // started from Find the sale: that sale, not a guess from the name
     const fillFromCustomer = () => {
         const e = named.find(x => fold(x.name) === fold(el.querySelector('#nt-name').value.trim()));
         link = null;
@@ -279,9 +281,10 @@ function newTicketDrawer(ctx, preset) {
             if (b.serial) el.querySelector('#nt-serial').value = b.serial;
         }));
     };
-    el.querySelector('#nt-name').addEventListener('change', fillFromCustomer);
+    if (fixed) machinesBox.innerHTML = `<p class="empty" style="margin:0">Linked to ${esc(preset.linkLabel || 'the sale you found')}.</p>`;
+    else el.querySelector('#nt-name').addEventListener('change', fillFromCustomer);
     el.querySelector('#nt-product').addEventListener('input', () => { if (link && fold(link.name) !== fold(el.querySelector('#nt-product').value)) { link = null; machinesBox.querySelectorAll('[data-b]').forEach(x => x.setAttribute('aria-pressed', 'false')); } });
-    if (preset.customerName) fillFromCustomer();
+    if (preset.customerName && !fixed) fillFromCustomer();
 
     el.querySelector('#nt-save').addEventListener('click', async () => {
         const v = id => el.querySelector(id).value.trim();
@@ -294,6 +297,7 @@ function newTicketDrawer(ctx, preset) {
                 customerName: v('#nt-name'), customerPhone: v('#nt-phone'), productName: v('#nt-product'), serialNumber: v('#nt-serial'),
                 issueDescription: v('#nt-issue'), status: 'received', notes: '',
                 linkedSaleId: link ? link.saleId : null, linkedSaleType: link ? link.type : null, ...(link ? { linkedItemIndex: link.index } : {}),
+                ...(preset.cardId ? { warrantyCardId: preset.cardId } : {}),
                 timeline: [entry('Kërkesa u regjistruar', 'Recepsioni')], createdAt: Timestamp.now()
             });
             toast('Repair created');
@@ -301,6 +305,88 @@ function newTicketDrawer(ctx, preset) {
             const t = ctx.model.tickets.find(x => x._id === ref.id); if (t) ticketDrawer(ctx, t);
         } catch (x) { btn.disabled = false; err.textContent = `Couldn't save: ${x.message}`; err.hidden = false; }
     });
+}
+
+// ================================================================== find the sale
+
+// A machine comes back: who bought it, when, on which receipt, is it still in warranty (owner,
+// 30 Nov 2026). The rules are in findsale.js; this is the screen. Kärcher's invoices (for serial
+// numbers) are read once, when the tab first opens.
+const fs = { q: null, everything: false, invoices: null, loading: false };
+
+function renderFind(ctx) {
+    if (fs.q === null) fs.q = ctx.params.get('q') || '';
+    const rows = ctx.model._machines || (ctx.model._machines = machineDirectory(ctx.model));
+    ctx.setSub(`${int(rows.length)} machines and items sold · search by receipt, phone, model, serial, name or date`);
+    ctx.setActions('');
+    ctx.body.innerHTML = `
+        <div class="toolbar">
+            <label class="field-search" style="max-width:560px;flex:1">${icon('search')}<input id="fs-q" type="search" placeholder="Receipt no., phone, model (sc3), serial number, name or date" value="${esc(fs.q)}" aria-label="Find the sale" autocomplete="off"></label>
+            <div class="filters" id="fs-kind" role="group" aria-label="Show"></div>
+        </div>
+        <p class="muted" style="margin:-4px 0 10px;font-size:12.5px">Every word must fit: <b>351/2026</b> · <b>sc3 03/2026</b> · <b>069 123 4567</b> · <b>k5 agim</b> · a serial number. A serial from a Kärcher invoice shows that product's sales from its delivery on.</p>
+        <div id="fs-note"></div>
+        <div class="table-wrap" style="max-height:calc(100vh - 320px);min-height:200px"><table class="dt"><thead><tr>
+            <th>Sold</th><th>Buyer</th><th>Machine</th><th>Receipt</th><th>Warranty</th><th class="n">Repairs</th><th></th></tr></thead>
+            <tbody id="fs-body"></tbody></table><div class="table-foot" id="fs-foot"></div></div>`;
+    let shown = [];
+    const draw = () => {
+        const opts = { serials: fs.invoices ? serialIndex(fs.invoices) : new Map(), now: Date.now() };
+        let res = findSales(rows, fs.q, { ...opts, machinesOnly: !fs.everything });
+        // A receipt of bags and detergent has no machine on it: show what it has rather than nothing.
+        const widened = !fs.everything && !res.machines && res.everything > 0;
+        if (widened) res = findSales(rows, fs.q, opts);
+        shown = res.rows;
+        ctx.body.querySelector('#fs-kind').innerHTML = [[false, 'Machines', res.machines, 'Leaves out bags, filters, detergents and parts'], [true, 'Everything', res.everything, 'Every item sold']]
+            .map(([v, label, n, tip]) => `<button class="filter" type="button" data-all="${v}" aria-pressed="${(fs.everything || widened) === v}" title="${tip}">${label}${fs.q.trim() ? `<span class="n">${int(n)}</span>` : ''}</button>`).join('');
+        ctx.body.querySelector('#fs-note').innerHTML = res.deliveries.map(d => `<div class="panel" style="padding:10px 14px;margin-bottom:10px;display:flex;gap:10px;align-items:center">${icon('local_shipping')}
+            <span class="muted">Serial <b>${esc(d.serial)}</b> came on Kärcher invoice ${esc(d.invoiceNo || '')}${d.t ? ` of ${esc(day(d.t))} ${new Date(d.t).getFullYear()}` : ''} (${esc(d.name || d.code)}): below are that product's sales from then on.</span></div>`).join('');
+        const body = ctx.body.querySelector('#fs-body');
+        if (!fs.q.trim()) {
+            body.innerHTML = '<tr><td colspan="7" class="muted" style="padding:18px">Type what the customer brings - the receipt, a phone, the model, the serial number or a name.</td></tr>';
+            ctx.body.querySelector('#fs-foot').textContent = '';
+            return;
+        }
+        body.innerHTML = shown.map((r, i) => {
+            const w = r.warranty;
+            const until = isNaN(w.until) ? '' : `${day(w.until)} ${new Date(w.until).getFullYear()}`;
+            const open = r.saleType === 'onlineOrder' ? `sell.html?id=${encodeURIComponent(r.saleId)}#online` : r.invoice ? `sell.html?q=${encodeURIComponent(shortInvoice(r.invoice))}#sales` : '';
+            const lastRepair = r.repairs.slice().sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt))[0];
+            return `<tr>
+                <td style="white-space:nowrap">${r.t ? `${esc(day(r.t))} ${new Date(r.t).getFullYear()}` : '–'}<span class="muted" style="display:block;font-size:11px">${esc(r.source)}</span></td>
+                <td class="name"><b>${r.buyer ? esc(r.buyer) : '<span class="muted" style="font-weight:400">No name on the receipt</span>'}</b><span>${esc(r.phone || '')}</span></td>
+                <td>${esc(r.name)}${r.qty > 1 ? ` <span class="muted">×${int(r.qty)}</span>` : ''}${r.price ? ` <span class="muted" style="font-size:12px">${eur(r.price)}</span>` : ''}
+                    <span class="muted" style="display:block;font-size:11.5px">${esc([r.product && fold(r.product.name) !== fold(r.name) ? r.product.name : '', ...r.serials.map(x => 'S/N ' + x)].filter(Boolean).join(' · '))}${r.refunded ? ' <span class="chip bad">refund on this sale</span>' : ''}</span></td>
+                <td>${r.invoice ? esc(shortInvoice(r.invoice)) : '<span class="muted">–</span>'}${r.card ? `<span class="muted" style="display:block;font-size:11px">${esc(r.card.certNo || 'card')}</span>` : ''}</td>
+                <td>${until ? `<span class="chip ${w.active ? 'ok' : 'bad'}">${w.active ? 'until' : 'ended'} ${esc(until)}</span>${w.fromCard ? '' : '<span class="muted" style="display:block;font-size:11px">12 months from the sale</span>'}` : '<span class="muted">–</span>'}</td>
+                <td class="n">${r.repairs.length ? `<a href="service.html?id=${encodeURIComponent(lastRepair._id)}#tickets">${int(r.repairs.length)}</a><span class="muted" style="display:block;font-size:11px">${esc((STATUS[lastRepair.status] || {}).en || lastRepair.status || '')}</span>` : '<span class="muted">–</span>'}</td>
+                <td class="n" style="white-space:nowrap"><button class="btn small" type="button" data-repair="${i}">${icon('build')}Start repair</button>
+                    ${r.card ? `<button class="btn small ghost" type="button" data-card="${esc(r.card._id)}" title="Print the warranty card" aria-label="Print the warranty card">${icon('print')}</button>` : ''}
+                    ${open ? `<a class="btn small ghost" href="${open}" title="Open the sale" aria-label="Open the sale">${icon('open_in_new')}</a>` : ''}</td></tr>`;
+        }).join('') || `<tr><td colspan="7" class="muted" style="padding:18px">${!fs.everything && res.everything ? `No machine fits all of these words - ${plural(res.everything, 'other item does', 'other items do')}: press <b>Everything</b>.` : 'No sale fits all of these words. Try fewer words, or the model alone.'}</td></tr>`;
+        ctx.body.querySelector('#fs-foot').textContent = res.total > shown.length ? `The newest ${shown.length} of ${res.total} - add a word (a month, a name) to narrow it.` : res.total ? `${plural(res.total, 'sale line fits', 'sale lines fit')}.` : '';
+    };
+    draw();
+    const input = ctx.body.querySelector('#fs-q');
+    input.addEventListener('input', e => { fs.q = e.target.value; draw(); });
+    ctx.body.querySelector('#fs-kind').addEventListener('click', e => { const b = e.target.closest('[data-all]'); if (b) { fs.everything = b.dataset.all === 'true'; draw(); } });
+    input.focus();
+    ctx.body.querySelector('#fs-body').addEventListener('click', e => {
+        const card = e.target.closest('[data-card]'); if (card) { printCard(card.dataset.card); return; }
+        const b = e.target.closest('[data-repair]'); if (!b) return;
+        const r = shown[Number(b.dataset.repair)];
+        newTicketDrawer(ctx, { customerName: r.buyer, phone: r.phone, productName: r.product ? r.product.name : r.name, serial: r.serials[0] || '',
+            link: r.saleId ? { saleId: r.saleId, type: r.saleType, index: r.index } : null, cardId: r.card && !r.saleId ? r.card._id : null,
+            linkLabel: `${r.source}${r.invoice ? ' ' + shortInvoice(r.invoice) : ''}${r.t ? ' of ' + day(r.t) + ' ' + new Date(r.t).getFullYear() : ''}` });
+    });
+    // Kärcher's invoices list every machine's serial number: read once, then search again with them.
+    if (!fs.invoices && !fs.loading) {
+        fs.loading = true;
+        getDocs(query(collection(db, 'purchaseDocs'), where('kind', '==', 'invoice')))
+            .then(snap => { fs.invoices = snap.docs.map(d => d.data()); if (ctx.body.querySelector('#fs-body')) draw(); })
+            .catch(e => console.warn('Kärcher invoices not readable; serial numbers from them are not searched', e))
+            .finally(() => { fs.loading = false; });
+    }
 }
 
 // ================================================================== warranty cards
@@ -383,6 +469,7 @@ bootWorkspace({
     active: 'service', title: 'Service', defaultTab: 'tickets',
     tabs: [
         { id: 'tickets', label: 'Repairs', icon: 'build', render: renderTickets, count: a => a.openTickets.length },
-        { id: 'warranties', label: 'Warranty cards', icon: 'verified', render: renderWarranties }
+        { id: 'warranties', label: 'Warranty cards', icon: 'verified', render: renderWarranties },
+        { id: 'find', label: 'Find the sale', icon: 'manage_search', render: renderFind }
     ]
 });

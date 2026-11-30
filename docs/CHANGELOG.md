@@ -6,6 +6,17 @@
 
 ---
 
+## [Unreleased] - 2026-11-30 - Service › Find the sale; prices in Lek; the website's stock status and Lek prices set from the shop
+
+Full details are in GOLDEN_MANIFEST.md, Findings #89 and #90.
+
+### Added
+- Service › Find the sale: when a machine comes back, one search by receipt number, phone, model ("sc3"), serial number, name or date finds the sale - who, when, which receipt, in warranty until when (the card's date, else 12 months from the sale), its card and repairs. A serial from a Kärcher invoice shows that product's sales from its delivery on. "Start repair" opens New repair filled in and linked to that sale. Machines only by default (bags, filters and detergents with Everything)
+- Prices in Lek: a product's price can be typed in Lek (€ / L in the product); the app counts it in euros at the day's official rate (Bank of Albania), recounted every morning; the catalogue and the EasyPOS price list show the Lek price; Stock › Prices, a delivery and a website price keep a Lek product in Lek
+- The website (with AI Commerce 4.12): linked products say In stock / Out of stock as the shop's stock does (status only, no quantity); a Lek product shows its euro price and "Çmimi: 25.000 Lekë". Every morning, and from the PC right after a delivery is booked or a Lek price is saved
+
+---
+
 ## [Released] - 2026-11-20 - Instagram questions recognise "BD 35/15" and taught words; the bot warning names OpenAI (version 1.4.13)
 
 ### Fixed

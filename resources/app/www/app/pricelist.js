@@ -10,6 +10,7 @@
 import { db, doc, setDoc } from './firebase.js';
 import { esc, int, plural, day, fold, toast, openModal } from './ui.js';
 import { productIdOfLine, saleTime } from './data.js';
+import { isLek, lekText } from './lek.js';
 
 const euro = v => { const x = Math.round(v * 100) / 100; return '€' + x.toLocaleString('en-US', Number.isInteger(x) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
 const longDay = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -45,7 +46,7 @@ export function easyposChanges(m, since = easyposDoneAt(m)) {
         if (was && Math.abs(price - was) < 0.01) return;   // changed and changed back
         const e = sold.get(p._id);
         out.push({ p, was, price, at: last.at, why: last.why || '', isNew: !was,
-            seen: e && e.t > last.at && Math.abs(e.price - price) < 0.5 ? e : null });
+            seen: e && e.t > last.at && Math.abs(e.price - price) < tolerance(p, price) ? e : null });
     });
     return out;
 }
@@ -53,6 +54,9 @@ export function easyposChanges(m, since = easyposDoneAt(m)) {
 // ------------------------------------------------------------------ the printed sheet
 
 const codeOf = p => String(p.code || '').trim();
+// Half a euro; a Lek-priced product's euros move with the daily rate, so 2% there.
+const tolerance = (p, price) => Math.max(0.5, isLek(p) ? price * 0.02 : 0);
+const tillPrice = (p, price) => isLek(p) ? `${esc(lekText(p.priceLek))}<span class="sub">${euro(price)}</span>` : euro(price);
 const tillNames = p => (Array.isArray(p.receiptNames) ? p.receiptNames : []).filter(n => fold(n) !== fold(p.name));
 const nameCell = p => `${esc(p.name)}${tillNames(p).length ? `<span class="sub">In EasyPOS: ${tillNames(p).map(esc).join(' · ')}</span>` : ''}`;
 const sorter = how => how === 'code' ? (a, b) => codeOf(a.p).localeCompare(codeOf(b.p), 'en', { numeric: true }) || fold(a.p.name).localeCompare(fold(b.p.name))
@@ -69,7 +73,7 @@ export function priceListHtml(m, { mode, inStock, sort }) {
         return `${head('Prices to type into EasyPOS', `${plural(rows.length, 'price', 'prices')} changed in the app${since ? ` since ${longDay(since)}` : ''}. Prices include VAT. Tick each one when it is in EasyPOS.`)}
             <table><thead><tr><th class="box"></th><th>Code</th><th>Product</th><th class="n">Was</th><th class="n">New price</th><th>Changed</th><th>EasyPOS</th></tr></thead>
             <tbody>${rows.map(c => `<tr><td class="box"><i></i></td><td class="code">${esc(codeOf(c.p))}</td><td>${nameCell(c.p)}</td>
-                <td class="n">${c.isNew ? '<span class="tag">new product</span>' : `<span class="was">${euro(c.was)}</span>`}</td><td class="n new">${euro(c.price)}</td>
+                <td class="n">${c.isNew ? '<span class="tag">new product</span>' : `<span class="was">${euro(c.was)}</span>`}</td><td class="n new">${tillPrice(c.p, c.price)}</td>
                 <td class="when">${esc(day(c.at))}<span class="sub">${esc(c.why)}</span></td>
                 <td class="when">${c.seen ? `✓ charged ${euro(c.seen.price)} on ${esc(day(c.seen.t))}` : ''}</td></tr>`).join('') || '<tr><td colspan="7">No price has changed in the app since the list was last entered.</td></tr>'}</tbody></table>
             <p class="ps-foot">✓ = EasyPOS has already charged the new price since the change. Printed from Danfosal App; mark the list entered in Stock › Prices once EasyPOS has every price.</p>`;
@@ -82,10 +86,10 @@ export function priceListHtml(m, { mode, inStock, sort }) {
         const lastChange = (Array.isArray(p.priceHistory) ? p.priceHistory : []).reduce((x, h) => Math.max(x, Number(h.at) || 0), 0);
         // EasyPOS charged something else after the app's price was set: worth a look in EasyPOS
         // (it may also have been a discount at the till).
-        const off = e && e.t > lastChange && Math.abs(e.price - price) >= 0.5;
+        const off = e && e.t > lastChange && Math.abs(e.price - price) >= tolerance(p, price);
         if (off) differ++;
         return `<tr${c ? ' class="chg"' : ''}><td class="box"><i></i></td><td class="code">${esc(codeOf(p))}</td><td>${nameCell(p)}</td>
-            <td class="n new">${euro(price)}${c ? `<span class="sub">${c.isNew ? 'new product' : `was ${euro(c.was)}`}</span>` : ''}</td>
+            <td class="n new">${tillPrice(p, price)}${c ? `<span class="sub">${c.isNew ? 'new product' : `was ${euro(c.was)}`}</span>` : ''}</td>
             <td class="n">${int(Number(p.stock) || 0)}</td>
             <td class="when">${e ? `${off ? '<b class="flag">≠</b> ' : ''}${euro(e.price)} on ${esc(day(e.t))}` : ''}</td></tr>`;
     }).join('');

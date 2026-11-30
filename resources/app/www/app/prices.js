@@ -7,6 +7,7 @@
 import { db, doc, updateDoc, setDoc, writeBatch, arrayUnion } from './firebase.js';
 import { esc, eur, int, icon, plural, day, fold, money2, toast, openModal } from './ui.js';
 import { pricingBasis, priceReview, priceChanges, REASONS, historyEntry } from './pricing.js';
+import { priceFields, rateOf } from './lek.js';
 import { loadExtras, askedByProduct } from './dashboard-data.js';
 import { easyposChanges, easyposDoneAt, printPriceList, markEntered } from './pricelist.js';
 
@@ -133,7 +134,7 @@ export function renderPrices(ctx) {
         const b = use || keep; b.disabled = true;
         try {
             if (use) {
-                await updateDoc(doc(db, 'products', r.p._id), { price: r.price, priceHistory: arrayUnion(historyEntry(r.price, r.current, `Stock › Prices: ${REASONS[r.reason][0].toLowerCase()}`)) });
+                await updateDoc(doc(db, 'products', r.p._id), { ...priceFields(r.p, r.price, rateOf(ctx.model.exchangeRate)), priceHistory: arrayUnion(historyEntry(r.price, r.current, `Stock › Prices: ${REASONS[r.reason][0].toLowerCase()}`)) });
                 toast(`${r.p.name}: ${euro(r.current)} → ${euro(r.price)}. It's on the EasyPOS list.`);
             } else {
                 await setDoc(doc(db, 'settings', 'pricing'), { kept: { [r.p._id]: r.price } }, { merge: true });
@@ -154,7 +155,8 @@ async function useAll(ctx, list) {
     try {
         // A batch holds 500 writes; this list is never near that.
         const batch = writeBatch(db);
-        list.forEach(r => batch.update(doc(db, 'products', r.p._id), { price: r.price, priceHistory: arrayUnion(historyEntry(r.price, r.current, `Stock › Prices: ${REASONS[r.reason][0].toLowerCase()}`)) }));
+        const rate = rateOf(ctx.model.exchangeRate);
+        list.forEach(r => batch.update(doc(db, 'products', r.p._id), { ...priceFields(r.p, r.price, rate), priceHistory: arrayUnion(historyEntry(r.price, r.current, `Stock › Prices: ${REASONS[r.reason][0].toLowerCase()}`)) }));
         await batch.commit();
         toast(`${plural(list.length, 'price', 'prices')} changed. They're on the EasyPOS list.`);
         await ctx.reload();

@@ -897,6 +897,77 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
+#### **90. PRICES IN LEK, AND THE WEBSITE'S STOCK STATUS AND LEK PRICES SET FROM THE SHOP** — 🟡 **BUILT AND TESTED (November 30, 2026); waits for the release and for AI Commerce 4.12 on the website**
+
+Asked by the owner on 30 Nov 2026: "when I receive the machines that are out of stock in the web,
+the status on the web [should] change to in stock and not the amount", and prices set in Lek should
+be in Lek on the website while the app counts them in euros at the day's rate, as it does for a
+Lek receipt. Interview answers: the Lek price is typed in Danfosal; the website shows Lek and euro
+together (no WordPress add-on); the status changes right after a delivery is booked; and both ways
+(sold out -> Out of stock).
+
+- **The day's rate:** `tools/website-sync` reads the Bank of Albania's official rate page once a day
+  (`website-apply.mjs` `parseBoaRate`: the EUR row and "Last update") into `settings/exchangeRate`
+  {lekPerEur, date, source, fetchedOn}. Checked on the live page: 89.76 L, 27 Nov 2026. The page
+  failing keeps the last rate. (The EasyPOS bridge's own fallback, 95.5, is only used when a Lek
+  receipt prints no "Kursi" and was left as it is.)
+- **Prices in Lek** (`www/app/lek.js`): a product may carry `priceCurrency: 'ALL'` and `priceLek`
+  (VAT included, as typed); `price` stays the euro figure everything else reads, `priceLek / rate`,
+  recounted by every sync run (`lekRecount`). The product editor has € / L next to the price (L
+  needs a known rate) and says what it is in euros and what the website shows; the catalogue shows
+  the Lek price under the euros; switching back to € removes the Lek fields. Stock › Prices, a
+  delivery's new price and Stock › Website go through `priceFields`, so a Lek product stays in Lek
+  (the nearest 100 L). The EasyPOS price list shows the Lek price as the till price, and treats a
+  Lek product's EasyPOS sale as the same price within 2% (the euros move with the rate). Daily
+  recounts are not price changes: no price history, nothing on the EasyPOS list.
+- **The website** (`website-apply.mjs` `websiteChanges`, AI Commerce 4.12 `apply_website`,
+  `DanfosalLink::planApply/applyWebsite`): only website products confirmed as linked. Stock status
+  both ways (shop stock > 0 -> instock, else outofstock), status only; left alone: Manage stock on,
+  onbackorder with no shop stock, two website products linked to one shop product. Lek products:
+  `regular_price` = whole euros at the day's rate and `<p class="danfos-lek"><strong>Çmimi: 25.000
+  Lekë</strong></p>` at the top of the short description (read in edit context; removed when the
+  product is back in euros). Sale prices (website offers) are never touched. Lek products get no
+  price proposals. AI Commerce 4.11 answers "Veprimi nuk njihet": the sync logs it and goes on.
+- **When:** the daily 07:30 run, and `website-sync.mjs --website-only` started by Danfosal App on
+  the shop PC (`autopilot-runner.js` `runWebsiteSync`, IPC `website-sync-run`, `websitenow.js`)
+  right after a delivery is booked (Receive) or a Lek price is saved; it prints a JSON summary that
+  the app shows as a toast. One run per tool at a time (the runner now locks per script). On the
+  phone or the web there is no PC to run it: the morning run does it.
+- **Dry run on the live site, 30 Nov 2026:** 16 linked products would change status (10 to In
+  stock, 6 to Out of stock); NT 22/1 Ap TE L and NT 30/1 share one shop product and are left alone.
+- **Tests:** `tests/lek.test.mjs` (3), `tests/website-apply.test.mjs` (5); AI Commerce
+  `tests/run-tests.php` 99 (11 new), check-routes 13. The product editor checked on a local copy with
+  stand-in data: 25,000 L = €278.52 at 89.76, € and back, and what Save writes in both cases.
+- **The website package:** `E:\AI Commerce\releases\ai-commerce-4.12.0.zip` (steps in
+  `UPGRADE-4.12.md`), uploaded by the owner.
+
+#### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — 🟡 **BUILT AND TESTED (November 30, 2026); waits for the release**
+
+From the second deep dive (30 Nov 2026) the owner chose this one: of warranty and claims, the time
+goes into finding the sale when a machine comes back (not writing cards, Gewa forms or repair
+follow-up). A walk-in receipt names nobody ("Pa klient"), so a name search found nothing.
+
+- **One search** (`www/app/findsale.js`, Service › Find the sale): every word must fit the same sale
+  line - receipt or invoice number ("351/2026", a number stands whole: not "1351/2026"), phone (typed
+  any way, last 8 digits), model ("sc3" / "SC 3" finds "SC 3 EasyFix", not "SC 30"), serial number,
+  card number, name, date (12.03.2026, 03/2026, 2026). Sources: store sales (easyPOS receipts,
+  invoices, till, the 2025 import), online orders (a receipt with its online order counts once and
+  takes the order's phone), and warranty cards with no sale behind them.
+- **What it shows:** date and source, buyer and phone, the machine (and its catalogue name), the
+  receipt, the card, "in warranty until" (the card's own date, else 12 months from the sale,
+  Finding #63), repairs on it, and a refund on that sale.
+- **Serial numbers:** on the card or a repair; and Kärcher's invoices list every machine's serial
+  (purchaseDocs, 690 serials Sep 2024 - Sep 2026): a serial found there shows which delivery brought
+  it, and only that product's sales from then on.
+- **Machines only** by default (Kärcher 1.xxx numbers; other makes from €60 a piece; anything with a
+  card), Everything one press away; a search that finds no machine shows everything it found.
+- **Start repair** opens New repair filled in (customer, phone, machine, serial) and linked to that
+  sale (or card), so the repair and the warranty card find each other.
+- **Checked on the live records (read-only):** 1,969 sale lines indexed in 33 ms; a search takes
+  1-4 ms; an exact receipt number finds only that receipt; a card's serial finds its one machine.
+  On a local copy with stand-in data: the tab, the serial note, Start repair filled in, and the
+  ordinary New repair unchanged. Tests: `tests/findsale.test.mjs` (12).
+
 #### **88. THE ANDROID KEYSTORE PASSWORD WAS PUBLIC: REMOVED FROM THE REPOSITORY** — ✅ **FIXED IN THE REPOSITORY (November 20, 2026); the password itself left as it is (owner's decision, low risk)**
 
 GitGuardian e-mailed the owner on 19 Nov 2026 ("Keystore Password exposed on GitHub",

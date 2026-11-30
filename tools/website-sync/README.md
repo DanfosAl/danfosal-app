@@ -55,9 +55,25 @@ node website-sync.mjs --dry-run     read everything, report, change nothing anyw
 node website-sync.mjs --push-only   only send the products to AI Commerce (no Firestore writes)
 node website-sync.mjs               the daily run
 node website-sync.mjs --daily       the same, skipped if today's run already succeeded (the task)
+node website-sync.mjs --website-only  only the rate, Lek prices and the website's stock status and
+                                    Lek prices; prints a JSON summary last (Danfosal App on the PC
+                                    runs it after a delivery is booked or a Lek price is saved)
 ```
 
 ## Rules it follows
+
+- **The day's rate** (30 Nov 2026): the Bank of Albania's official rate page
+  (`bankofalbania.org/Markets/Official_exchange_rate`), read once a day into
+  `settings/exchangeRate` (`lekPerEur`, the bank's date). If the page can't be read, the last rate
+  is kept and the log says so.
+- **Prices in Lek:** a product priced in Lek in Danfosal App (`priceCurrency: 'ALL'`, `priceLek`)
+  has its euro `price` recounted at the day's rate, every run. On the website it gets the euro
+  price in whole euros and "Çmimi: 25.000 Lekë" on its page; no price proposal is made for it.
+- **Stock status, both ways** (needs AI Commerce 4.12): a linked website product says *In stock*
+  when the shop has some and *Out of stock* when it has none. Only the status, never a quantity.
+  Left alone: *Manage stock* on the website, *Available on backorder* with no stock in the shop,
+  and two website products linked to one shop product. With AI Commerce 4.11 the log says the
+  website doesn't know the action yet and the rest of the sync carries on.
 
 - **Prices:** a proposal is made when the website price differs from the shop's by more than
   €0.50. *Keep* is remembered: you are asked again only when the website price changes. When the

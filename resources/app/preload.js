@@ -4,7 +4,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
   fetchURL: (url) => ipcRenderer.invoke('fetch-url', url),
   savePagePDF: (name, options) => ipcRenderer.invoke('save-page-pdf', name, options),
-  runPaperAutopilot: () => ipcRenderer.invoke('paper-autopilot-run')
+  runPaperAutopilot: () => ipcRenderer.invoke('paper-autopilot-run'),
+  runWebsiteSync: () => ipcRenderer.invoke('website-sync-run')
 });
 
 // Receipt Watcher IPC Bridge

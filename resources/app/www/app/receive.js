@@ -24,6 +24,8 @@ import { checkButton, wireCheckButton } from './autopilot-run.js';
 import { parseKarcher } from './karcher-invoice.js';
 import { pricingBasis, suggestPrice, historyEntry, REASONS } from './pricing.js';
 import { explainPrice, euro } from './prices.js';
+import { priceFields, rateOf } from './lek.js';
+import { updateWebsiteNow } from './websitenow.js';
 import { loadExtras, askedByProduct, askedByModel, modelsIn } from './dashboard-data.js';
 export { parseKarcher };
 
@@ -403,7 +405,7 @@ async function save(ctx, toPay) {
         // A free replacement (warranty, or a free-of-charge line) comes in at 0: it adds stock but
         // must not make the product's cost price 0.
         if (unit > 0) Object.assign(update, { baseCost: unit, cost: r2(unit * VAT) });
-        if (repriced.includes(x)) Object.assign(update, { price: x.price, priceHistory: arrayUnion(historyEntry(x.price, x.p.price, `Delivery ${inv.invoiceNumber}`)) });
+        if (repriced.includes(x)) Object.assign(update, { ...priceFields(x.p, x.price, rateOf(ctx.model.exchangeRate)), priceHistory: arrayUnion(historyEntry(x.price, x.p.price, `Delivery ${inv.invoiceNumber}`)) });
         if (!x.p.code && x.code) update.code = x.code;
         batch.update(doc(db, 'products', x.p._id), update);
     });
@@ -446,5 +448,7 @@ async function save(ctx, toPay) {
         toast(`Invoice ${inv.invoiceNumber} booked: ${plural(use.reduce((a, l) => a + l.quantity, 0), 'unit', 'units')}${ticked ? `, ${plural(ticked, 'order line', 'order lines')} ticked off` : ''}${repriced.length ? `, ${plural(repriced.length, 'new price', 'new prices')}` : ''}${owedNote}`);
         Object.assign(rcv, { invoice: null, lines: null, status: `Last booked: invoice ${inv.invoiceNumber} from ${inv.supplier}.` });
         await ctx.reload();
+        // What came back in stock says "In stock" on the website now (from the shop PC).
+        updateWebsiteNow();
     } catch (e) { toast(`Couldn't book the delivery: ${e.message}`, { bad: true }); }
 }

@@ -2,7 +2,7 @@ const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
-const { runAutopilot } = require('./autopilot-runner');
+const { runAutopilot, runWebsiteSync } = require('./autopilot-runner');
 
 // Fix ICU data path issue for packaged apps
 if (process.env.NODE_ENV !== 'development') {
@@ -105,6 +105,9 @@ ipcMain.handle('save-page-pdf', async (event, suggestedName, options = {}) => {
 // "Check Downloads now" (Stock > Purchases, Receive delivery): the Paper Autopilot's sweep at once
 // instead of waiting for Monday. See autopilot-runner.js.
 ipcMain.handle('paper-autopilot-run', () => runAutopilot());
+// After a delivery is booked or a Lek price saved: the website's stock status and Lek prices now
+// (tools/website-sync --website-only), instead of at the next morning's sync.
+ipcMain.handle('website-sync-run', () => runWebsiteSync());
 
 // Fetch URL without CORS restrictions (for fiscal invoice pages)
 // Uses a hidden BrowserWindow to handle SPA rendering (Angular/React apps)

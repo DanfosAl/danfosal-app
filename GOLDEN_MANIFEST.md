@@ -979,6 +979,17 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   €140, SC 3 €185, HD 9/20-4 Classic €1,499; in the price history, so on the EasyPOS price list); the
   32 other differences are left as they are. Afterwards 52 of 87 matched (the rest: those 32 and 3
   rounding cases). The anti-lime keeps its own prices (0.7L €3, 5L €15).
+- **Descaler 5L, 30 Nov 2026:** the website's "Rulopak Descaler 5L" is Rulopak BC Sanitary Antilime 5L
+  (the owner's photo): relinked to Danfosal's "Rulopak Sanitary Anti-Lime Quick 5L" (400043, €15, 24),
+  website price back to €15. Danfosal's "Ultra Descaler 5L" is not on the website.
+- **Website texts, 30 Nov 2026:** all 87 descriptions checked (missing, describing another model,
+  text left from another market, copied between products). With the owner: 4 wrong texts rewritten
+  (VC 3 -> "Karcher VC 3 Plus" without the "Asian family home" line; Floor Pro Cleaner 1L describes the
+  CA 50 C; WD 5 -> "Karcher WD 5 S" describing the V-25/5/22 the shop sells; Descaler -> "Rulopak
+  Sanitary Anti Lime 5L"), 8 missing written, 13 thin ones expanded, and a short description for the
+  80 products without one. Written in Albanian without a paid AI, reviewed by the owner on a review
+  page (`E:\AI Commerce\content\`), published through the panel's manual plan + confirm (each change
+  undoable in Historiku); read back from the live pages: 80/80 short, 25/25 full, 3/3 names.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

@@ -998,6 +998,11 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   of the Floor Pro bottle (16683). Old files stay in the Media Library. Star SC 4500 / Star D8 keep the
   Blancus photos: the owner says Star machines are also sold under the Blancus name.
   HD 7/20 G and HD 9/25 G use the same photos (alike machines).
+  Car Shampoo confirmed by the owner (1L bottle, 5L canister). Alt text: 378 of 380 had none (2 had
+  "vacuum-sub"/"pressure-washer"); all 377 set from the owner's WordPress login in Chrome through the
+  WP REST media endpoint (the AI Commerce panel can't edit images): "<category> <product>", gallery
+  "– foto N", detergents without the category, shared photos without the size. Read back 377/377 from
+  the Store API. Before/after record: `E:\AI Commerce\content\alt-text-2026-12-01.json`.
 - **Machine descriptions, 1 Dec 2026:** the owner set the BD 50/50 page as the model (short description;
   long text = intro, Përfitimet kryesore, Të dhëna teknike, Përdorime të përshtatshme, closing line) and
   asked for every machine with specs from the internet, leaving those without a source as they are.
@@ -1111,11 +1116,30 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   a later WooCommerce status change still syncs within 45 days), WooCommerce PayPal Payments deactivated
   (all 12 methods were off), COD instructions (thank-you page + email) now add "Nëse zgjidhni dërgesën me
   korrier, tarifa e korrierit nuk përfshihet në çmim dhe paguhet veçmas." Plugins only deactivated.
-  Car Shampoo confirmed by the owner (1L bottle, 5L canister). Alt text: 378 of 380 had none (2 had
-  "vacuum-sub"/"pressure-washer"); all 377 set from the owner's WordPress login in Chrome through the
-  WP REST media endpoint (the AI Commerce panel can't edit images): "<category> <product>", gallery
-  "– foto N", detergents without the category, shared photos without the size. Read back 377/377 from
-  the Store API. Before/after record: `E:\AI Commerce\content\alt-text-2026-12-01.json`.
+- **Website emails, 1 Dec 2026:** sent by the Gmail SMTP plugin (OAuth, info@danfosal.com, "Connected"),
+  designed by Kadence WooCommerce Email Designer (Appearance › Customize › Email Designer). Found: the
+  completed-order subject was "Detajet e porosisë suaj ({order_numer})" (typo, so customers got the raw
+  placeholder - with auto-complete that was every web order), cancelled "ështe", no own subject/heading on
+  the order-received email (now the main one) and refund/invoice/failed (WooCommerce defaults, English in
+  admin), English refund/invoice/on-hold bodies, completed heading "Po ju vijnë gjëra të mbara!", English
+  table labels (Order #, Product, Quantity, Price, Billing/Shipping address), footer "Danfos AL —", no logo,
+  WooCommerce purple. Owner-approved: Albanian subjects/headings/bodies for all active emails ("Porosia juaj
+  #{order_number} në {site_title} u pranua/përfundua/rimbursua", admin "Porosia #… është anuluar/ka
+  dështuar"); footer "Danfos Albania · Konferenca e Pezës, Mistomame, Tiranë · +355 69 203 6908 ·
+  info@danfosal.com"; the website logo on top; header/headings/links black. Table labels: new tiny plugin
+  **"Danfos – email në shqip"** (`E:\AI Commerce\plugins\danfos-email-sq`, zip in `releases\`) - gettext
+  swap only between the woocommerce_email_header/footer actions and only for still-untranslated strings
+  (checked: off = English, on = Porosia #/Produkti/Sasia/Çmimi/Adresa e faturimit/Adresa e dërgesës). A
+  WordPress language update during the install made "Shipping:" read "Dërgim:". MC4WP (never connected)
+  deactivated. One order-received preview sent to the owner's Gmail. DNS: danfosal.com had two SPF TXT
+  records (hosting + Google) = SPF permerror for every receiver; mail still passed DMARC through Google's
+  DKIM. Merged in cPanel (owner signed in to Namecheap; UAPI DNS::mass_edit_zone, serial 2025052902 ->
+  2026120100): line 10 = `v=spf1 +a +ip4:66.29.146.41 +ip4:66.29.146.44 include:spf.web-hosting.com
+  include:_spf.google.com ~all`, Google-only line 19 removed. `+mx` dropped (MX = Google's inbound
+  servers, outbound covered by the Google include) -> 9 of the 10 allowed DNS lookups; with `+mx` it was
+  exactly 10. DMARC (p=none), DKIM default + google, MX unchanged.
+  Record: `E:\AI Commerce\content\emails-2026-12-01.json`. Jetpack Protect lists 2 low-severity
+  known vulnerabilities (WoodMart 8.1.2 theme, Blockons 1.2.20) - not changed here.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

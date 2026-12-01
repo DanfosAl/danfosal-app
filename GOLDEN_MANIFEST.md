@@ -1011,6 +1011,13 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   602). Owner reviewed and approved; published through WordPress REST (wc/v3, the panel was logged out),
   read back 56/56 from the Store API. Texts and the previous versions:
   `E:\AI Commerce\content\machines-2026-12-01.json` (review page next to it).
+- **Website product names, 1 Dec 2026:** owner's choices: full official model names, brand written
+  "Karcher" (no umlaut, in names only - descriptions keep Kärcher), Rulopak sprays 0.75L (labels say
+  750 ml), Kärcher detergents = code + plain name ("Karcher RM 610 Car Shampoo 3-in-1 1L"). 54 renamed
+  (e.g. K4 -> K 4 Universal Edition, 35/15 C -> BD 35/15 C Classic Bp Pack, Nt 30/1 -> NT 30/1 Me
+  Classic Edition, Star 60 CC -> Star 60 CCM, Star SC 4500/5100 -> ... B); 33 unchanged. Links (slugs)
+  unchanged. Alt texts follow the names (355 updated, no "Kärcher" left in names or alts). Via WP REST,
+  read back 54/54 names. Before/after: `E:\AI Commerce\content\names-2026-12-01.json`.
   Car Shampoo confirmed by the owner (1L bottle, 5L canister). Alt text: 378 of 380 had none (2 had
   "vacuum-sub"/"pressure-washer"); all 377 set from the owner's WordPress login in Chrome through the
   WP REST media endpoint (the AI Commerce panel can't edit images): "<category> <product>", gallery

@@ -1088,6 +1088,15 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   updates OK via WC REST. Verified: k4, wd5, vc7, nt70, rm610 and part numbers now find the product in the
   live search and the full search (one hit -> WooCommerce jumps to the product). Before/after:
   `E:\AI Commerce\content\search-codes-2026-12-01.json`. Keep the "Kodi:" line when rewriting descriptions.
+- **Product reviews & theme leftovers, 1 Dec 2026:** WooCommerce reviews are off (owner keeps them off),
+  0 reviews in any status, no stars or rating schema on product pages. Blog: 14 posts were open for
+  comments (0 ever) -> closed, plus default comment/ping status closed. Product tab "Si funksionon
+  porosia" (WoodMart additional_tab_text) got "Nëse zgjidhni dërgesën me korrier, tarifa e korrierit nuk
+  përfshihet në çmim." Wishlist was on with no wishlist page (hearts + mobile-bar item linked to a random
+  product) -> wishlist off. Mobile bottom bar (sticky_toolbar_fields): My account + Wishlist removed ->
+  Produktet / Filtrat / Shporta. English theme labels (Quick view, Add to compare, Browse Wishlist,
+  Compare products, toolbar Shop/Filters/Cart) translated by WoodMart custom_js (danfosLabels, with a
+  MutationObserver for AJAX-loaded cards); custom_js also holds danfosShipLabel ("Dërgesa").
   Car Shampoo confirmed by the owner (1L bottle, 5L canister). Alt text: 378 of 380 had none (2 had
   "vacuum-sub"/"pressure-washer"); all 377 set from the owner's WordPress login in Chrome through the
   WP REST media endpoint (the AI Commerce panel can't edit images): "<category> <product>", gallery

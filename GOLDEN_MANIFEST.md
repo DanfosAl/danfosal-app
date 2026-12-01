@@ -1044,6 +1044,17 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   **Star** (100), slugs/brand links unchanged, Markat menu + brand pages follow; the 8 theme-demo menus
   (63-66, 69-72: "Woman Dress", US stores, Purchase Theme, WPML/currency switchers) and the 3 footer
   nav_menu widgets pointing at them deleted. Record: `E:\AI Commerce\content\menus-removed-2026-12-01.json`.
+- **Website pages, 1 Dec 2026:** 14 pages, all published, links/images fine. Owner-approved fixes, all
+  via the Elementor editor (keeps Elementor revisions): footer "për ju" + address, Kontakti and the
+  home contact section ("E Hënë – E Premte", "sa më shpejt"), Rreth Nesh "Bashkëpunimi", Shërbimet
+  "Fletët e të dhënave të përmbajtjes materiale", privacy policy (2x "danfosal.comdanfosal.com" glitch),
+  Karcher/Star brand pages heading -> Thithëse Elektrike, Puzzi banner (slide 17208) -> current product
+  URL; address now "Konferenca e Pezës" everywhere. English page titles -> Shporta, Përfundo Porosinë,
+  Krahaso, Shtëpiake, Profesional, Karcher, Star (slugs unchanged). TranslatePress: English removed and the
+  floating switcher off (it showed untranslated Albanian under /en/; /en/<page>/ now 301s to the Albanian
+  page). Left open: WooCommerce My account page id points to a deleted page (/my-account/ 404, unlinked),
+  Returns page = privacy policy, no Terms page, theme 404 text in English.
+  Record: `E:\AI Commerce\content\pages-fixes-2026-12-01.json`.
   Car Shampoo confirmed by the owner (1L bottle, 5L canister). Alt text: 378 of 380 had none (2 had
   "vacuum-sub"/"pressure-washer"); all 377 set from the owner's WordPress login in Chrome through the
   WP REST media endpoint (the AI Commerce panel can't edit images): "<category> <product>", gallery

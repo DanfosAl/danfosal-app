@@ -1018,6 +1018,18 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   Classic Edition, Star 60 CC -> Star 60 CCM, Star SC 4500/5100 -> ... B); 33 unchanged. Links (slugs)
   unchanged. Alt texts follow the names (355 updated, no "Kärcher" left in names or alts). Via WP REST,
   read back 54/54 names. Before/after: `E:\AI Commerce\content\names-2026-12-01.json`.
+- **Website categories, 1 Dec 2026:** Profesional (8) / Shtëpiake (10) / Solucione; every product in
+  exactly one leaf category on the right side, category images right, brands (product_brand: Kärcher 59,
+  Starmakina 16 incl. Blancus, Rulopak 12) all assigned. Owner's choices: Profesional › "Fshesë
+  Elektrike" renamed **Thithëse Elektrike** (id 84, slug unchanged; its 13 alt texts follow); Solucione
+  split by use AND brand side by side - new subcategories 134 Dysheme, 135 Banjo dhe Kuzhinë,
+  136 Xhama dhe Sipërfaqe, 137 Automjete, 138 Tapete dhe Mobilje, 139 Oborr dhe Fasada, 140 Karcher,
+  141 Rulopak (each detergent in one use + one brand group, no longer directly in 127; Solucione page
+  still lists all 21); added as a dropdown under Solucione in Main navigation (67), Mobile navigation
+  (68) and Kategoritë (62, which had no Solucione at all; Markat/Shërbimet/... moved 8 places down).
+  26 subcategory descriptions (what the products are for + "Si të zgjidhni"), reviewed and approved by
+  the owner, published via WP REST (all were empty before); shown at the top of each category page
+  (26/26 checked live). Texts: `E:\AI Commerce\content\category-descriptions-2026-12-01.json`.
   Car Shampoo confirmed by the owner (1L bottle, 5L canister). Alt text: 378 of 380 had none (2 had
   "vacuum-sub"/"pressure-washer"); all 377 set from the owner's WordPress login in Chrome through the
   WP REST media endpoint (the AI Commerce panel can't edit images): "<category> <product>", gallery

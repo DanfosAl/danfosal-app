@@ -1072,6 +1072,22 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   unchanged), Returns page setting (pointed at the privacy policy) cleared, no Terms page (owner's choice),
   Albanian 404 page "Faqja nuk u gjet" (page 17597: text, product search, Ballina/Produktet buttons) set
   as WoodMart custom_404_page - missing URLs still answer 404.
+- **Website forms, 1 Dec 2026:** CF7 form 89 (Kontakti + home): both CF7 forms had "Unsafe email config"
+  (auto-reply Mail (2) to the typed address = spam relay from info@danfosal.com). Owner-approved: Mail (2)
+  off, optional "Numri i telefonit" field (+ Telefoni line in the notification), Mesazhi required, Albanian
+  validation_error, unused demo form 1572 deleted -> 0 config errors. NOTE: CF7's REST update returned
+  the new data but did NOT save - edit in the CF7 admin editor. Gmail SMTP "Connected" (info@danfosal.com,
+  TLS 587). MC4WP installed but never configured, no form shown. Checkout (classic, COD "Para në dorë"):
+  delivery method (free_shipping, zone Albania) renamed "Porosi me dërgesë (tarifa e korrierit nuk
+  përfshihet)" at the owner's request; billing + shipping postcode optional (Checkout Field Editor by
+  ThemeHigh - only its Edit dialog saves); order-summary label "Shipment" -> "Dërgesa" via WoodMart
+  custom_js (no translation plugin). Search: unspaced models (k4, wd5, sc4...) find nothing since the
+  official names have spaces; 25/87 SKUs set, 3 wrong. Owner approved the list: 69 short descriptions got
+  a last line "Kodi: <model without spaces> · <Kärcher part no.>" (e.g. "Kodi: K4 · 1.679-300.0"), SKUs set
+  from the Danfosal link code on 60 products and corrected on 3 (NT 30/1, NT 22/1 Ap L, HD 9/20-4); 86/86
+  updates OK via WC REST. Verified: k4, wd5, vc7, nt70, rm610 and part numbers now find the product in the
+  live search and the full search (one hit -> WooCommerce jumps to the product). Before/after:
+  `E:\AI Commerce\content\search-codes-2026-12-01.json`. Keep the "Kodi:" line when rewriting descriptions.
   Car Shampoo confirmed by the owner (1L bottle, 5L canister). Alt text: 378 of 380 had none (2 had
   "vacuum-sub"/"pressure-washer"); all 377 set from the owner's WordPress login in Chrome through the
   WP REST media endpoint (the AI Commerce panel can't edit images): "<category> <product>", gallery

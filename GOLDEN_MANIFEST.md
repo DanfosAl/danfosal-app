@@ -990,6 +990,19 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   80 products without one. Written in Albanian without a paid AI, reviewed by the owner on a review
   page (`E:\AI Commerce\content\`), published through the panel's manual plan + confirm (each change
   undoable in Historiku); read back from the live pages: 80/80 short, 25/25 full, 3/3 names.
+- **Website images, 1 Dec 2026:** 380 product images (377 files; the Car Shampoo 1L/5L share 3 gallery
+  photos) checked: none broken or under 600 px, 2 over 1 MB (WD 3 #6, S4 Twin #9). Wrong photos fixed
+  with the owner's pictures (1 Dec): WD 5 S main photo is now the stainless WD 5 S (media 17424; the old
+  plastic-WD 5 main photo 16639 and the workshop shot 16642 taken off the product, usage shots kept),
+  Floor Fresh 5L shows the Rulopak FC10 FRESH bottle (17425, only 300 px - the owner's picture) instead
+  of the Floor Pro bottle (16683). Old files stay in the Media Library. Star SC 4500 / Star D8 keep the
+  Blancus photos: the owner says Star machines are also sold under the Blancus name.
+  HD 7/20 G and HD 9/25 G use the same photos (alike machines).
+  Car Shampoo confirmed by the owner (1L bottle, 5L canister). Alt text: 378 of 380 had none (2 had
+  "vacuum-sub"/"pressure-washer"); all 377 set from the owner's WordPress login in Chrome through the
+  WP REST media endpoint (the AI Commerce panel can't edit images): "<category> <product>", gallery
+  "– foto N", detergents without the category, shared photos without the size. Read back 377/377 from
+  the Store API. Before/after record: `E:\AI Commerce\content\alt-text-2026-12-01.json`.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

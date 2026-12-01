@@ -1055,6 +1055,23 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   page). Left open: WooCommerce My account page id points to a deleted page (/my-account/ 404, unlinked),
   Returns page = privacy policy, no Terms page, theme 404 text in English.
   Record: `E:\AI Commerce\content\pages-fixes-2026-12-01.json`.
+- **Website footer, 1 Dec 2026:** footer = Elementor HTML block 15785 + WoodMart theme option
+  "copyrights". The bottom line read "Created by [PLACEHOLDER] 2025" -> now "© Danfos Albania. Të gjitha
+  të drejtat e rezervuara." (no year, owner's choice). Footer menu: Ballina pointed at "#" -> "/", links
+  got trailing slashes, added Shërbimet and Politika e Privatësisë (nothing linked the privacy policy
+  before); phone/email are tel:/mailto: links; Facebook/Instagram use the plain profile URLs instead of
+  app share links. All footer links answer 200 (Facebook only refuses bots). Same record file.
+  Contact form (CF7 id 89): the empty box above "Emri dhe Mbiemri" was CF7's hidden-fields fieldset drawn
+  with a theme border -> WoodMart Custom CSS `.wpcf7-form .hidden-fields-container { display: none; }`
+  (hidden inputs still submit). WP Armour honeypot fields are correctly off-screen. Chrome "access other
+  devices on your local network" prompt in the Elementor editor: no site/Elementor request to a local
+  address found (only URL-parsing placeholders in editor-mcp/http-client) - most likely a browser
+  extension; owner told to click Block.
+  Open items closed with the owner: customer accounts off (0 customer accounts, all 30 web orders guest;
+  registration -> no, My account page setting that pointed at deleted page 87 cleared; guest checkout
+  unchanged), Returns page setting (pointed at the privacy policy) cleared, no Terms page (owner's choice),
+  Albanian 404 page "Faqja nuk u gjet" (page 17597: text, product search, Ballina/Produktet buttons) set
+  as WoodMart custom_404_page - missing URLs still answer 404.
   Car Shampoo confirmed by the owner (1L bottle, 5L canister). Alt text: 378 of 380 had none (2 had
   "vacuum-sub"/"pressure-washer"); all 377 set from the owner's WordPress login in Chrome through the
   WP REST media endpoint (the AI Commerce panel can't edit images): "<category> <product>", gallery

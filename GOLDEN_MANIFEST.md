@@ -1030,6 +1030,13 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   26 subcategory descriptions (what the products are for + "Si të zgjidhni"), reviewed and approved by
   the owner, published via WP REST (all were empty before); shown at the top of each category page
   (26/26 checked live). Texts: `E:\AI Commerce\content\category-descriptions-2026-12-01.json`.
+- **Tags and attributes, 1 Dec 2026:** no product tags exist (none used, none left over); owner agreed to
+  keep it that way. Attributes: 4 theme-demo leftovers (Color with 5 demo colours, Size, "Kärcher"
+  pa_karcher-mark, "Star" pa_star-mark), used by no product; 3 empty filter widgets pointed at them
+  (2x Filter by color, 1x Filter by size). Owner approved deleting all of it; done via REST. Shop sidebar
+  now: price filter, categories, brand filter (woocommerce_brand_nav), stock status; pages load clean.
+  Owner declined a "Furnizimi" (power source) filter. Record: `E:\AI Commerce\content\attributes-removed-2026-12-01.json`.
+  Brand filter widget (woocommerce_brand_nav-3) title fixed "FILTRO SIPAS MARKES" -> "Filtro sipas Markës".
   Car Shampoo confirmed by the owner (1L bottle, 5L canister). Alt text: 378 of 380 had none (2 had
   "vacuum-sub"/"pressure-washer"); all 377 set from the owner's WordPress login in Chrome through the
   WP REST media endpoint (the AI Commerce panel can't edit images): "<category> <product>", gallery

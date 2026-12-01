@@ -1097,6 +1097,12 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   Produktet / Filtrat / Shporta. English theme labels (Quick view, Add to compare, Browse Wishlist,
   Compare products, toolbar Shop/Filters/Cart) translated by WoodMart custom_js (danfosLabels, with a
   MutationObserver for AJAX-loaded cards); custom_js also holds danfosShipLabel ("Dërgesa").
+- **Shipping settings, 1 Dec 2026:** one zone (Albania) with free_shipping "Porosi me dërgesë (tarifa e
+  korrierit nuk përfshihet)" (min 0) and local_pickup; no shipping classes, taxes off, EUR, 0 decimals.
+  The shop sold to all countries but only Albania had delivery (others got "no shipping methods" at the
+  last step) -> selling limited to Albania (owner's choice). Store address was empty -> "Konferenca e
+  Pezës, Mistomame", Tiranë 1023, AL-11. Pickup renamed "Marrje nga Depo (Konferenca e Pezës, Tiranë)".
+  Checked on the live checkout with a test cart (emptied, no order placed).
   Car Shampoo confirmed by the owner (1L bottle, 5L canister). Alt text: 378 of 380 had none (2 had
   "vacuum-sub"/"pressure-washer"); all 377 set from the owner's WordPress login in Chrome through the
   WP REST media endpoint (the AI Commerce panel can't edit images): "<category> <product>", gallery

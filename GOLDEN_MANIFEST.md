@@ -1140,6 +1140,28 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   exactly 10. DMARC (p=none), DKIM default + google, MX unchanged.
   Record: `E:\AI Commerce\content\emails-2026-12-01.json`. Jetpack Protect lists 2 low-severity
   known vulnerabilities (WoodMart 8.1.2 theme, Blockons 1.2.20) - not changed here.
+- **Home page category tiles, 1 Dec 2026:** the Shtëpi & Kopsht / Profesional / Karcher / Star tiles
+  (Elementor page 7271, section 61fe763, four image widgets + the green "Solucione" HTML button) did not
+  line up: left tile and Profesional banner at their natural 565 px inside 591 px columns, the Karcher/Star
+  pair full width (sticking out), the banner squashed to 147 px (natural 160), the button 10/80/100 px
+  below depending on width (container margins 100/80 and -90), and on phones the banner 345x147 and
+  Karcher/Star stacked as two 414 px tiles. Owner asked for it "perfect and square". Fixed with one block in
+  WoodMart Custom CSS (no Elementor edit): every tile fills its column, 12 px gaps everywhere, left tile
+  stretches to the right column's height (object-fit cover, ~1% crop), button 12 px below with square
+  corners, phones: tiles stacked full width with Karcher + Star side by side. Phone layout uses plain
+  blocks because Elementor's grid/flex boxes collapse to 0 height before a lazy image loads. Measured at
+  390/768/1024/1280/1920 px with images loaded and not loaded: same edges, same gaps.
+  CSS + screenshots: `E:\AI Commerce\content\home-tiles-2026-12-01.*`.
+- **Markat menu, 1 Dec 2026 (owner report):** Markat › Karcher opened the BD 35/15 C product, Star gave
+  the 404 page, Rulopak opened Rulopak Alcohol Plus. Cause: the brand base (Settings › Permalinks) was
+  empty, so WordPress built brand links with the Albanian default "markë" (/markë/karcher/) while the
+  stored rewrite rules used "brand" - /markë/... matched nothing and WordPress guessed the nearest product
+  by slug. Fixed: brand base set to **marka** (permalinks saved = rules rebuilt), so the menu (taxonomy
+  items 17002-17004, desktop 67 + mobile 68) and the brand links/logos on product pages all go to
+  /marka/karcher/ (59), /marka/star/ (16), /marka/rulopak/ (12). Star slug starmakina -> star (owner OK;
+  the old address was never reachable). Brand counts were 0 (stale) -> WooCommerce "Term counts" tool.
+  3 empty junk brands named "99", "100", "101" (ids 102/112/120, from an earlier update that sent ids as
+  names) deleted with the owner's OK. No page/post/block hard-codes a brand URL.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

@@ -1103,6 +1103,14 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   last step) -> selling limited to Albania (owner's choice). Store address was empty -> "Konferenca e
   Pezës, Mistomame", Tiranë 1023, AL-11. Pickup renamed "Marrje nga Depo (Konferenca e Pezës, Tiranë)".
   Checked on the live checkout with a test cart (emptied, no order placed).
+- **Payment settings, 1 Dec 2026:** only cash on delivery ("Para në dorë") is on; bank transfer and
+  cheque off (owner keeps them off). All 30 web orders were COD and "completed" - 24 within 2 minutes of
+  being placed: the plugin "Order auto complete for WooCommerce" closed every order at once, and
+  website-sync maps completed -> Danfosal "Paid", so web orders arrived as Paid before delivery or payment.
+  Owner-approved: that plugin deactivated (new web orders stay "processing" -> Danfosal "Processing";
+  a later WooCommerce status change still syncs within 45 days), WooCommerce PayPal Payments deactivated
+  (all 12 methods were off), COD instructions (thank-you page + email) now add "Nëse zgjidhni dërgesën me
+  korrier, tarifa e korrierit nuk përfshihet në çmim dhe paguhet veçmas." Plugins only deactivated.
   Car Shampoo confirmed by the owner (1L bottle, 5L canister). Alt text: 378 of 380 had none (2 had
   "vacuum-sub"/"pressure-washer"); all 377 set from the owner's WordPress login in Chrome through the
   WP REST media endpoint (the AI Commerce panel can't edit images): "<category> <product>", gallery

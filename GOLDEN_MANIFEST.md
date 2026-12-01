@@ -1037,6 +1037,13 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   now: price filter, categories, brand filter (woocommerce_brand_nav), stock status; pages load clean.
   Owner declined a "Furnizimi" (power source) filter. Record: `E:\AI Commerce\content\attributes-removed-2026-12-01.json`.
   Brand filter widget (woocommerce_brand_nav-3) title fixed "FILTRO SIPAS MARKES" -> "Filtro sipas Markës".
+- **Website menus, 1 Dec 2026:** only 3 menus render (67 Main navigation, 68 Mobile navigation,
+  62 Kategoritë); all 37 links answer 200. Owner's choices: Shtëpiake, Profesional, Solucione in that
+  order everywhere (mobile and Kategoritë had Profesional first); Profesional › Thithëse Elektrike moved
+  back into alphabetical place; brands (product_brand) renamed Kärcher -> **Karcher** (99) and Starmakina ->
+  **Star** (100), slugs/brand links unchanged, Markat menu + brand pages follow; the 8 theme-demo menus
+  (63-66, 69-72: "Woman Dress", US stores, Purchase Theme, WPML/currency switchers) and the 3 footer
+  nav_menu widgets pointing at them deleted. Record: `E:\AI Commerce\content\menus-removed-2026-12-01.json`.
   Car Shampoo confirmed by the owner (1L bottle, 5L canister). Alt text: 378 of 380 had none (2 had
   "vacuum-sub"/"pressure-washer"); all 377 set from the owner's WordPress login in Chrome through the
   WP REST media endpoint (the AI Commerce panel can't edit images): "<category> <product>", gallery

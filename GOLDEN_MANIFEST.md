@@ -998,6 +998,19 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   of the Floor Pro bottle (16683). Old files stay in the Media Library. Star SC 4500 / Star D8 keep the
   Blancus photos: the owner says Star machines are also sold under the Blancus name.
   HD 7/20 G and HD 9/25 G use the same photos (alike machines).
+- **Machine descriptions, 1 Dec 2026:** the owner set the BD 50/50 page as the model (short description;
+  long text = intro, Përfitimet kryesore, Të dhëna teknike, Përdorime të përshtatshme, closing line) and
+  asked for every machine with specs from the internet, leaving those without a source as they are.
+  56 rewritten from official sources: 44 Kärcher (kaercher.com product pages by part number via the
+  sitemap; K 7 Power Home, K 4 Universal Edition, FC 4-4 and VC 3 Plus from Kärcher's PDF data sheets
+  s1.kaercher-media.com/documents/datasheets/machines/<lang>/<code>_PI_<lang>.pdf) and 12 Star from the
+  maker's own site starmakina.com.tr (SC 4500 / SC 5100 are listed there as Blancus SC4500 B / SC5100 B).
+  Left: BD 50/50, BD 50/70, 35/15 C, SGV 8/5, WD 3, Puzzi 8/1 (already in the format) and Star Sweeper,
+  Star D8, Blancus Tiger 40, Blancus Ride On 85 (no specs online). Where Kärcher's page contradicted itself
+  the spec table won (WD 5 S 280 W, WD 6 300 W); Star 603 WDM air flow left out (maker lists it below the
+  602). Owner reviewed and approved; published through WordPress REST (wc/v3, the panel was logged out),
+  read back 56/56 from the Store API. Texts and the previous versions:
+  `E:\AI Commerce\content\machines-2026-12-01.json` (review page next to it).
   Car Shampoo confirmed by the owner (1L bottle, 5L canister). Alt text: 378 of 380 had none (2 had
   "vacuum-sub"/"pressure-washer"); all 377 set from the owner's WordPress login in Chrome through the
   WP REST media endpoint (the AI Commerce panel can't edit images): "<category> <product>", gallery

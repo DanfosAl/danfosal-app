@@ -1183,6 +1183,19 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   + footer intact, home tiles measure exactly as before at 1920/1024/390, search "k4" still lands on the
   product, WordPress reports everything up to date. Not applied: one WoodMart Patcher patch (Gutenberg
   attribute filter - not used here). Jetpack re-checks once a day.
+- **Google listing + SEO, 2 Dec 2026:** Google for WooCommerce was active but never connected, and Albania
+  isn't a supported country for Google free listings / Shopping ads -> plugin off + cPanel Trash. SEO had no
+  plugin: no descriptions, no social previews, home title "Danfos AL", sitemap full of WoodMart demo junk
+  (9 Latin portfolio pages, 5 project cats, empty demo blog cats) plus cart/checkout/compare/404 and a
+  users list exposing both admin logins (admin, kushtrimth; display names and author slugs = logins).
+  Owner-approved and done: demo items to Trash / deleted, "Uncategorized" -> "Këshilla pastrimi"; both
+  users shown as "Danfos Albania" with non-login author slugs + own plugin "Danfos – fshih përdoruesit"
+  (no public /wp/v2/users, author pages and ?author=N -> home, no users sitemap/oEmbed author); The SEO
+  Framework 5.2.3 with "Danfos Albania" in titles, "–", no archive prefixes, large Puzzi sharing image,
+  Organization card (logo, Facebook, Instagram), reviewed Albanian home/shop/landing/contact/about texts
+  (saved via the editor's meta-box request only, Elementor layouts verified identical) and brand
+  descriptions; compare + 404 page noindex; new sitemap /sitemap.xml. Order emails keep "Danfos AL".
+  Owner to submit /sitemap.xml in Search Console. Record: `E:\AI Commerce\content\seo-2026-12-02.json`.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

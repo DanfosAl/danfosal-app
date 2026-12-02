@@ -1196,6 +1196,14 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   (saved via the editor's meta-box request only, Elementor layouts verified identical) and brand
   descriptions; compare + 404 page noindex; new sitemap /sitemap.xml. Order emails keep "Danfos AL".
   Owner to submit /sitemap.xml in Search Console. Record: `E:\AI Commerce\content\seo-2026-12-02.json`.
+  Search Console (same day, owner signed in and asked me to do it): no sitemap had ever been submitted;
+  478 indexed pages = ~140 real + 171 view-parameter copies (now clean canonical) + 115 /en/ + 11 /brand/
+  + demo portfolio/project-cat/tags + 2 author pages. Done: /sitemap.xml submitted (Success, 112 pages),
+  home re-index requested, temporary removals for /portfolio/, /project-cat/, /tag/, /author/, /en/; 9 empty
+  demo tags deleted; third own plugin **"Danfos – ridrejtime"** (`E:\AI Commerce\plugins\danfos-redirects`):
+  301 /brand/... and /markë/... -> /marka/..., /category/uncategorized/ -> Këshilla pastrimi, no more
+  "guess a random product" redirects for unknown addresses (they show the Albanian 404), 404 title
+  "Faqja nuk u gjet – Danfos Albania" (was "Pa titull").
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

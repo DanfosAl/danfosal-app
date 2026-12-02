@@ -1162,6 +1162,20 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   the old address was never reachable). Brand counts were 0 (stale) -> WooCommerce "Term counts" tool.
   3 empty junk brands named "99", "100", "101" (ids 102/112/120, from an earlier update that sent ids as
   names) deleted with the owner's OK. No page/post/block hard-codes a brand URL.
+- **Updates + plugin cleanup, 2 Dec 2026:** WordPress 7.1.5 and every plugin were current; only WoodMart
+  8.1.2 -> 8.6.8 (Jetpack: known hole, fixed in 8.5.4) - but its licence isn't activated for danfosal.com,
+  so it can't download; owner left the theme for now. FOUND: two full-site backups (.wpress, 1 GB June 2025
+  + 950 MB May 2025, database incl. customers/orders/password hashes) in wp-content/ai1wm-backups answered
+  HTTP 200 to anyone who knew/guessed the name; the active "All-in-One WP Migration" was an unofficial
+  "unlimited" copy of 6.77 (folder all-in-one-wp-migration-unlimited-main, invisible to Jetpack's checks).
+  Access logs 31 Oct - 2 Dec (~277k requests, all the host keeps): no request to the backups except this
+  session's checks. Owner-approved, with the rule "nothing the site, security or spam filtering needs":
+  backups, Blockons (unpatched hole, unused), both migration plugins, 10 already-off plugins (Akismet,
+  Extendify, Site Assistant, Hello Dolly, Loginizer + Pro, MC4WP, Order auto complete, PDF Invoices,
+  PayPal) and 5 unused themes moved to cPanel Trash (recoverable); Gutenberg + AI Engine switched off only.
+  Kept: All-In-One Security (spambot detection), Jetpack (brute-force + account protection), WP Armour
+  honeypot. Verified: 21 pages/posts + brand/product pages + 29 categories 200, no PHP errors, pages ~47 KB
+  lighter. Record: `E:\AI Commerce\content\cleanup-2026-12-02.json`.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

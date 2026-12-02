@@ -1176,6 +1176,13 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   Kept: All-In-One Security (spambot detection), Jetpack (brute-force + account protection), WP Armour
   honeypot. Verified: 21 pages/posts + brand/product pages + 29 categories 200, no PHP errors, pages ~47 KB
   lighter. Record: `E:\AI Commerce\content\cleanup-2026-12-02.json`.
+  WoodMart update (same day): the owner activated the licence for danfosal.com and updated the theme
+  8.1.2 -> 8.6.8 (Jetpack's hole fixed in 8.5.4); I updated the required Woodmart Core 1.1.1 -> 1.1.9 from
+  WoodMart › Plugins. Checked after both: 22 pages/posts/products 200 without PHP errors, child theme still
+  active, custom CSS (now printed inline by 8.6.8) + custom JS (Albanian labels, "Dërgesa") + Albanian 404
+  + footer intact, home tiles measure exactly as before at 1920/1024/390, search "k4" still lands on the
+  product, WordPress reports everything up to date. Not applied: one WoodMart Patcher patch (Gutenberg
+  attribute filter - not used here). Jetpack re-checks once a day.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

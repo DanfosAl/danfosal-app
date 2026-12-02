@@ -38,7 +38,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, unlinkSy
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BOA_URL, parseBoaRate, lekRecount, websiteChanges, lekCodes } from './website-apply.mjs';
+import { BOA_URL, parseBoaRate, lekRecount, websiteChanges, lekCodes, onOrderByProduct } from './website-apply.mjs';
 
 const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -268,9 +268,11 @@ async function recountLek(db, products, rate) {
     return moves.length;
 }
 
-// The website's stock status and Lek prices, set from the shop (AI Commerce 4.12 or newer).
-async function applyToWebsite(s, catalogue, products, rate) {
-    const changes = websiteChanges(catalogue, products, rate && rate.lekPerEur);
+// The website's stock status and Lek prices, set from the shop (AI Commerce 4.12 or newer). With the
+// order list: none in the shop but on a placed Kärcher order -> "Me porosi" (onbackorder, AI Commerce
+// 4.12.1 or newer; 4.12.0 answers "unknown status" for those and changes nothing else about them).
+async function applyToWebsite(s, catalogue, products, rate, onOrder = null) {
+    const changes = websiteChanges(catalogue, products, rate && rate.lekPerEur, onOrder);
     changes.stock.forEach(c => log(`  website stock: ${c.name}: ${c.from} -> ${c.status}`));
     changes.prices.forEach(c => log(`  website price: ${c.name}: ${c.lek ? `${c.regular_price} € (${c.lek} L)` : 'Lek line off (euro price again)'}`));
     changes.skipped.forEach(c => log(`  website left alone: ${c.name}: ${c.why}`));
@@ -282,6 +284,7 @@ async function applyToWebsite(s, catalogue, products, rate) {
         result.pricesChanged = (done.changed || []).filter(c => 'regular_price' in c || 'lek' in c).length;
         result.failed = (done.failed || []).length;
         (done.failed || []).forEach(f => log(`  website change FAILED for product ${f.id}: ${f.error}`));
+        (done.skipped || []).forEach(k => log(`  website refused product ${k.id}: ${k.why}${k.why === 'unknown status' ? ' (Me porosi needs AI Commerce 4.12.1)' : ''}`));
         log(`Website: ${result.stockChanged} stock status(es) and ${result.pricesChanged} Lek price(s) changed${result.failed ? `, ${result.failed} failed` : ''}`);
     } catch (error) {
         // AI Commerce older than 4.12 doesn't know apply_website: the rest of the sync goes on.
@@ -295,9 +298,10 @@ async function applyToWebsite(s, catalogue, products, rate) {
 async function websiteOnly(s, db) {
     const rate = await dayRate(db);
     const products = (await db.collection('products').get()).docs.map(d => ({ _id: d.id, ...d.data() }));
+    const toOrder = (await db.collection('toOrder').get()).docs.map(d => ({ _id: d.id, ...d.data() }));
     const lekMoved = await recountLek(db, products, rate);
     const catalogue = (await website(s, { action: 'website_catalogue' })).products || [];
-    const applied = await applyToWebsite(s, catalogue, products, rate);
+    const applied = await applyToWebsite(s, catalogue, products, rate, onOrderByProduct(toOrder, products));
     const summary = { ok: !applied.error, rate: rate ? rate.lekPerEur : null, lekRecounted: lekMoved, ...applied };
     if (!DRY) await db.collection('websiteSync').doc('status').set({ lastApply: { ...summary, at: new Date() } }, { merge: true }).catch(() => { });
     return summary;
@@ -353,7 +357,7 @@ async function main() {
         const after = new Date(Date.now() - ORDER_WINDOW_DAYS * DAY).toISOString();
         const webOrders = (await website(s, { action: 'website_orders', after })).orders || [];
         log(`Website: ${catalogue.length} products (${catalogue.filter(c => c.code).length} linked), ${webOrders.length} orders since ${after.slice(0, 10)}`);
-        const applied = await applyToWebsite(s, catalogue, danfosal.products, rate);
+        const applied = await applyToWebsite(s, catalogue, danfosal.products, rate, onOrderByProduct(danfosal.toOrder, danfosal.products));
 
         const stateRef = db.collection('websiteSync').doc('state');
         const state = (await stateRef.get()).data() || {};

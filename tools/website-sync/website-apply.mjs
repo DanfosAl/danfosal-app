@@ -3,7 +3,8 @@
 // (resources/app/tests/website-apply.test.mjs).
 //
 // - Stock status, both ways, for website products linked to a shop product: the shop has some ->
-//   "In stock"; none -> "Out of stock". Only the status: no quantity is ever shown on the website.
+//   "In stock"; none but on a placed Kärcher order -> "Me porosi" (onbackorder, 2 Dec 2026); none ->
+//   "Out of stock". Only the status: no quantity is ever shown on the website.
 // - Lek prices: a product priced in Lek in Danfosal gets the euro price (whole euros, the day's
 //   rate) the website checks out in, and "Çmimi: 25.000 Lekë" on its page.
 // - The rate: the Bank of Albania's official rate page, read once a day.
@@ -34,10 +35,33 @@ export function lekRecount(products, rate) {
         .filter(x => Math.abs(x.price - x.before) >= 0.01);
 }
 
+// Units still waiting on PLACED Kärcher orders, per Danfosal product id (owner, 2 Dec 2026): order-list
+// (`toOrder`) lines with a Kärcher order number (Purchases / Paper Autopilot) or placed from Stock ›
+// Next order (sentAt). Not counted: lines only planned, and warranty replacements (they go to the
+// customer, not on the shelf). Matched by productId, then the Kärcher code, then the name.
+export function onOrderByProduct(toOrder, products) {
+    const byId = new Map(products.map(p => [p._id, p]));
+    const byCode = new Map(products.filter(p => String(p.code || '').trim()).map(p => [fold(p.code), p]));
+    const byName = new Map(products.map(p => [fold(p.name), p]));
+    const out = new Map();
+    for (const l of toOrder || []) {
+        const left = Math.max(0, (Number(l.quantity) || 0) - (Number(l.quantityReceived) || 0));
+        if (!left) continue;
+        if (!(l.orderNo || l.sentAt)) continue;
+        if (l.orderSource === 'warranty' || /^warranty claim/i.test(String(l.reason || ''))) continue;
+        const p = (l.productId && byId.get(l.productId)) || (l.code && byCode.get(fold(l.code))) || byName.get(fold(l.name));
+        if (p) out.set(p._id, (out.get(p._id) || 0) + left);
+    }
+    return out;
+}
+
 // The website catalogue (sync.php website_catalogue: id, name, code of the confirmed link,
 // regular_price, stock_status, manage_stock, lek) against the shop's products ->
 // { stock: [{ id, name, status, from }], prices: [{ id, name, regular_price, lek, from }], skipped: [{ name, why }] }
-export function websiteChanges(catalogue, products, rate) {
+// With onOrder (onOrderByProduct, AI Commerce 4.12.1+): none in the shop but on a placed Kärcher order
+// -> "onbackorder" (the website shows "Me porosi"); nothing on order -> "outofstock". Without it the
+// 4.12.0 rule stays: a hand-set "onbackorder" is left alone while the shop has none.
+export function websiteChanges(catalogue, products, rate, onOrder = null) {
     const byCode = new Map(products.map(p => [fold(codeOf(p)), p]));
     const out = { stock: [], prices: [], skipped: [] };
     // Two website products linked to one shop product is a wrong link (AI Commerce › Produktet):
@@ -49,11 +73,13 @@ export function websiteChanges(catalogue, products, rate) {
         const p = byCode.get(fold(w.code));
         if (!p) continue;
         if (uses.get(fold(w.code)) > 1) { out.skipped.push({ name: w.name, why: 'linked to the same shop product as another website product - fix the link in AI Commerce' }); continue; }
-        const want = (Number(p.stock) || 0) > 0 ? 'instock' : 'outofstock';
+        const inShop = (Number(p.stock) || 0) > 0;
+        const ordered = onOrder ? (Number(onOrder.get(p._id)) || 0) : 0;
+        const want = inShop ? 'instock' : (ordered > 0 ? 'onbackorder' : 'outofstock');
         const now = w.stock_status || 'instock';
-        // "Available on backorder" is set by hand on the website for things the shop orders in;
-        // with no stock it stays so. With stock it becomes "In stock".
-        if (now !== want && !(want === 'outofstock' && now === 'onbackorder')) {
+        // Without the order list (onOrder null): a hand-set "onbackorder" stays while the shop has none.
+        const keepHandSet = !onOrder && want === 'outofstock' && now === 'onbackorder';
+        if (now !== want && !keepHandSet) {
             if (w.manage_stock) out.skipped.push({ name: w.name, why: 'the website counts its stock itself (Manage stock is on)' });
             else out.stock.push({ id: w.id, name: w.name, status: want, from: now });
         }

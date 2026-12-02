@@ -1245,6 +1245,17 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   javësh"; danfos-email-sq 1.3.0 shows "Me porosi – <note>" for backorder products only. Can be bought;
   website-sync leaves onbackorder alone while stock is 0 and sets instock when the delivery is booked
   (website-apply.mjs:56). Record: `E:\AI Commerce\content\me-porosi-2026-12-02.json`.
+- **"Me porosi" automatic + one sold-out label, 2 Dec 2026 (owner):** shop cards showed two sold-out labels -
+  StoreCustomizer's `wcz-shop-add-soldout` set 1 -> 0, WoodMart's "S’ka stok" badge stays. The website sync now
+  sets linked products itself: stock > 0 -> instock; none but on a PLACED Kärcher order (`toOrder` line with
+  `orderNo` or `sentAt`; warranty replacements and lines only planned don't count) -> onbackorder ("Me
+  porosi"); otherwise outofstock, so a cancelled order goes back to "S’ka stok" (`onOrderByProduct` +
+  `websiteChanges(..., onOrder)` in website-apply.mjs, passed by website-sync.mjs; 2 new tests). Needs AI
+  Commerce 4.12.1 (`planApply` accepts onbackorder; uploaded via cPanel, old files in the cPanel Trash,
+  release zip `ai-commerce-4.12.1.zip`) and danfos-email-sq 1.3.1 (no `danfos_arrival` note -> "vjen brenda 2
+  javësh"). Checked: dry run and real run 0 changes (the 11 hand-set products are all on orders
+  7571164237/238); the panel accepts onbackorder for SE 4 without changing it. Record:
+  `E:\AI Commerce\content\me-porosi-auto-2026-12-02.json`.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

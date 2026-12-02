@@ -1232,6 +1232,11 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   persist although it said "saved". Jetpack re-scan: no vulnerabilities (21 plugins, 3 themes). Search
   Console baseline 478 indexed / 112 in sitemap - re-check ~9 Dec. Record:
   `E:\AI Commerce\content\checkout-and-leftovers-2026-12-02.json`.
+  Later the same day (owner): phone bottom bar shown - removed only `.wd-toolbar { display: none!important; }`
+  from the site builder's Additional CSS (rest kept; old CSS in the record); bar Produktet / Filtrat / Shporta
+  works (Filtrat opens the Albanian filter panel; product pages show Produktet / Shporta). Search Console:
+  all 5 removals approved, sitemap Success 112, pages report not refreshed yet; the 7 old "5xx" URLs (9-10
+  Oct filter crawls) answer 200 now.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

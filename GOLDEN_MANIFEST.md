@@ -1204,6 +1204,15 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   301 /brand/... and /markë/... -> /marka/..., /category/uncategorized/ -> Këshilla pastrimi, no more
   "guess a random product" redirects for unknown addresses (they show the Albanian 404), 404 title
   "Faqja nuk u gjet – Danfos Albania" (was "Pa titull").
+- **Phone speed + logo alt, 2 Dec 2026:** header logo (media 17158) alt "Danfos Albania". PageSpeed mobile
+  home 70 (LCP 7.6 s: 1.09 MB man_cleaning.png + 822 KB Puzzi slider photo, no page cache, unused add-on
+  files), product page 88. Owner-approved: man photo -> 150 KB JPEG (media 17709, alt "Pastrimi i oborrit me
+  pompë lavazhi Karcher", Elementor widget 6e19fc3), Puzzi photo -> 126 KB JPEG in place (original in cPanel
+  Trash + E:\AI Commerce\content\originals-2026-12-02); TranslatePress off (its /en/ redirects now in
+  danfos-redirects 1.0.2) and Jetpack contact-form module off; **LiteSpeed Cache** 7.9.4 with page cache,
+  browser cache, REST-API cache OFF (AI Commerce/sync never get stale data), 1-day page lifetime, no CSS/JS
+  optimisation. Verified cart/checkout/Store API never cached and a real product change refreshes its page.
+  Home now 86 (LCP 3.8 s, CLS 0). Record: `E:\AI Commerce\content\speed-2026-12-02.json`.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

@@ -1223,6 +1223,15 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   STOK"/"S’ka stok". Karcher brand image was a wrong triangle emblem -> official Kärcher logo from
   kaercher.com (owner OK) as a 600x600 PNG (media 17715). Record:
   `E:\AI Commerce\content\mobile-products-2026-12-02.json`.
+- **Buying path on phones + leftovers, 2 Dec 2026:** category list, add to cart, side cart, cart page and
+  checkout all work and read Albanian at 390 px (stopped before ordering; test item removed). Fixed: cart
+  button "Vazhdo me Checkout" -> "Vazhdo me porosinë" (danfos-email-sq 1.2.1 prints WooCommerce's button
+  with our text - a gettext swap loses to TranslatePress), "Hot" badge -> "Top", unused WordPress
+  media-player CSS no longer loads (danfos-redirects 1.0.3; no page has a player). Left alone: the site
+  builder's Additional CSS (it hides the mobile bottom bar). Note: WoodMart 8.6.8 Custom JS edits did not
+  persist although it said "saved". Jetpack re-scan: no vulnerabilities (21 plugins, 3 themes). Search
+  Console baseline 478 indexed / 112 in sitemap - re-check ~9 Dec. Record:
+  `E:\AI Commerce\content\checkout-and-leftovers-2026-12-02.json`.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

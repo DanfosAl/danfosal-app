@@ -1237,6 +1237,14 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   works (Filtrat opens the Albanian filter panel; product pages show Produktet / Shporta). Search Console:
   all 5 removals approved, sitemap Success 112, pages report not refreshed yet; the 7 old "5xx" URLs (9-10
   Oct filter crawls) answer 200 now.
+- **"Me porosi" for products on order, 2 Dec 2026:** 43 of 87 website products showed "S'ka stok". Matched
+  Danfosal's open `toOrder` lines (Kärcher orders 7571164237 + 7571164238, both 18 Nov) to the website by SKU:
+  11 are on order (7 accessories on the same orders aren't sold online). Owner-approved: those 11 switched
+  outofstock -> onbackorder with a custom field `danfos_arrival` - SE 4 "vjen javën e ardhshme", the other 10
+  (SC 2, SC 3, WD 3, WD 6 P S, WV 6 Plus, Puzzi 8/1, Puzzi 10/1, T 11/1, SG 4/2, RM 519) "vjen brenda 2
+  javësh"; danfos-email-sq 1.3.0 shows "Me porosi – <note>" for backorder products only. Can be bought;
+  website-sync leaves onbackorder alone while stock is 0 and sets instock when the delivery is booked
+  (website-apply.mjs:56). Record: `E:\AI Commerce\content\me-porosi-2026-12-02.json`.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

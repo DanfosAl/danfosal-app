@@ -1213,6 +1213,16 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   browser cache, REST-API cache OFF (AI Commerce/sync never get stale data), 1-day page lifetime, no CSS/JS
   optimisation. Verified cart/checkout/Store API never cached and a real product change refreshes its page.
   Home now 86 (LCP 3.8 s, CLS 0). Record: `E:\AI Commerce\content\speed-2026-12-02.json`.
+- **Product pages on phones, 2 Dec 2026:** all 87 fit a 390 px screen (no sideways scroll or overflow).
+  MY REGRESSION, fixed: turning TranslatePress off (speed work) made the shop English for ~25 min, because
+  WordPress's Site Language was English and only TranslatePress switched the front-end to Albanian ->
+  TranslatePress back on, cache purged, no orders in that window; then (owner OK) WordPress Site Language
+  -> Shqip, both admin profiles -> English (admin unchanged). **Keep TranslatePress ON.** English labels
+  left on every product page fixed: "About brand"/"Share:"/"Sold out" via danfos-email-sq 1.1.0 (front-end
+  gettext, untranslated strings only; "SKU:" kept by owner), StoreCustomizer sold-out texts -> "S’KA
+  STOK"/"S’ka stok". Karcher brand image was a wrong triangle emblem -> official Kärcher logo from
+  kaercher.com (owner OK) as a 600x600 PNG (media 17715). Record:
+  `E:\AI Commerce\content\mobile-products-2026-12-02.json`.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

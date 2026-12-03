@@ -1335,6 +1335,18 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   floor cloth set EasyFix (Shtëpiake › Pastruese me Avull - the site has no accessories category); Me porosi
   / Në stok from the sync. Also: WordPress timezone UTC -> Europe/Tirane. Record:
   `E:\AI Commerce\content\prices-lek-2026-12-03.json`.
+  Later the same day (owner: "the client should see only Lek if he ordered in Lek"; chose "Lek when the cart
+  has Lek" over switching the whole shop): **danfos-lek-price 1.1.0** - when the cart holds a Lek-priced
+  product, cart, side cart, header total, checkout, thank-you page, My account and the order emails show only
+  Lek: Lek products at exactly their Lek price, anything else (euro products, shipping, fees, discounts) at the
+  day's rate to the nearest 100 L. The order saves its Lek amounts at checkout (`_danfos_lek_total/subtotal/
+  shipping/fees/discount/rate`, line meta `_danfos_lek_unit`), so later price or rate changes don't alter it;
+  the admin order screen stays in euros with a "Klienti paguan (Lekë)" row. Carts without a Lek product stay
+  in euros. The website reads the Bank of Albania rate itself (WP-Cron twice a day, option `danfos_lek_rate`,
+  shown on the Plugins page; first read 89.72). Checked live: SC 3 + K 5 Basic -> 18.500 + 35.000 = 53.500
+  Lekë in cart, checkout review, side cart and header, no € anywhere (test cart emptied, no order placed);
+  the order side (thank-you, emails, admin row) tested offline with made-up orders (12 checks). WooCommerce
+  and Danfosal still hold the order in euros (SC 3 = €206).
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

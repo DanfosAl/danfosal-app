@@ -1524,6 +1524,33 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   Google Rich Results Test: Article valid (FAQ isn't shown as a rich result for shops since 2023 - the data is
   for AI answers). New articles appear on the home page and Këshilla by themselves (LiteSpeed purges front
   page, home and archives on publish). Record: `E:\AI Commerce\content\keshilla-2026-12-03.json`.
+- **Products in Google, delivery & returns page, home H1, 3 Dec 2026 (owner picked "Products in Google" and
+  "Delivery & returns for Google").** Audit: 87 of 90 product pages in Google (the 3 missing were added after
+  Google's 30 Nov data); old junk in the index (query, /en/, http:// URLs) already answers noindex / 301 and
+  drops out by itself; the home page had no H1; Google's Merchant listings asked for a return policy and
+  shipping details; no delivery / returns page existed; http://danfosal.com/ redirected but inner pages
+  answered 200 on http (LiteSpeed cache). Owner chose: tiles title as H1; cPanel "Force HTTPS Redirect";
+  delivery "it varies, show no price"; returns "only faults (warranty)". Built: page 17835 **"Dërgesa dhe
+  kthimet"** (/dergesa-dhe-kthimet/, one HTML block: H1 + intro using the danfos-keshilla heading style,
+  courier all over Albania - fee not in the price, varies; payment on delivery; "Me porosi" time on the product
+  page; depot pickup Konferenca e Pezës Mon-Fri 9-18; no return for a change of mind, faults go to the
+  authorised servis under the warranty; "does not limit your legal consumer rights"; contacts) with its SEO
+  Framework title / description; **danfos-product-page 1.0.1**: every WooCommerce offer gets
+  hasMerchantReturnPolicy (AL, MerchantReturnNotPermitted, link to the page; nothing while the page is
+  unpublished) - no shippingDetails on purpose; footer list (Elementor 15785, widget 529a67e) "Dërgesa dhe
+  kthimet" before "Politika e Privatësisë"; home title widget bdece69 h3 -> h1 (own 39 px typography, looks
+  the same). LiteSpeed Purge All + Purge Front Page; Search Console "Request indexing" for the new page,
+  /keshilla/, the 3 new products and the home page. Checked as a visitor: one H1 on the home page; new page
+  title, description, H1, canonical, sitemap, footer link; product JSON-LD has the policy; Rich Results Test
+  (WD 6): Product snippets, Merchant listings, Breadcrumbs valid - only optional validFrom / shippingDetails
+  left. Note: Albanian consumer law usually gives online / phone buyers a withdrawal period; the page keeps
+  legal rights intact. Phones don't see the footer list (WoodMart widget hidden on mobile). HTTPS: cPanel's
+  "Force HTTPS Redirect" switch is greyed out (the certificate covers danfosal.com + www, not the mail alias),
+  so with the owner's OK the same redirect went into public_html/.htaccess as a "Danfos Force HTTPS" block at the
+  very top (danfosal.com / www over http -> 301 to https://danfosal.com, same path and query; /.well-known/
+  left alone for certificate renewals); backup `.htaccess-backup-2026-12-03` next to it (403 on the web).
+  Tested as 302 first, then 301: inner pages, www and query URLs redirect in one step; https pages, the AI
+  Commerce panel, Store API and wp-cron unaffected. Record: `E:\AI Commerce\content\products-google-2026-12-03.json`.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

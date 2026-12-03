@@ -1437,6 +1437,44 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   no errors on the home and SC 3 pages (was ~225). The visible text uses Inter and League Spartan (the theme's
   fonts, unaffected); Roboto is Elementor's default kit font. Record:
   `E:\AI Commerce\content\fonts-2026-12-03.json`.
+- **New home page, 3 Dec 2026 (owner: "the front page is a little boring and many white spaces ... act as a
+  lead designer"; audit: 8,943 px on a computer / 13,515 on a phone, a third of it the 12-post blog and the
+  "Çdo ditë..." text; the banner sold an ended Puzzi offer; 3 cards that looked clickable weren't; offers only
+  pro machines €1.5k-9.2k, nothing in Lek; no trust signals, no WhatsApp). Owner chose: keep the banner as the
+  deals slot, for now the Kärcher SE 4 with a pre-order button and a photo showing the whole machine (their
+  pick: Kärcher's hallway photo, taken from a Finnish shop's page they saved - Kärcher's own site has only the
+  portrait version); quick fixes + trust bar + "shop by need" + product tabs + home/business + servis;
+  WhatsApp on every page (+355 69 203 6908); remove the Koha article; dealer wording "Shitës i autorizuar
+  Kärcher dhe Star" confirmed.** Built: WoodMart slider **"Oferta ballina"** (term 147, settings copied from
+  "Coffee slider") with slide **17772 "Oferta – Kärcher SE 4"** (Elementor: yellow block with "ME POROSI",
+  title, text, black "POROSIT PARAPRAKISHT | 30.000 LEKË" button to the SE 4 page; photo 17771 on computers,
+  Kärcher's portrait 17767 on phones; the block sits 64 px down on phones, under the header). The Puzzi slide
+  17208 is untouched in "Coffee slider" for a future deal. New plugin **danfos-home 1.0.2**
+  (`E:\AI Commerce\plugins\danfos-home`, zips in releases): shortcodes [danfos_trust] (black bar: authorized
+  dealer, servis/garanci, courier delivery, pay on delivery in Lekë), [danfos_needs] (8 tiles, Tabler icons
+  MIT, each opening its categories - several at once via /shop/?product_cat=a,b), [danfos_tabs bestsellers=""]
+  (WoodMart's own product grid: Më të shiturat = the shop's real best sellers from Danfosal storeSales + online
+  orders, last 12 months, out of stock skipped - SC 2 39, WD 3 35, SC 3 35, WV 2 Plus 22...; Në ofertë; Të
+  reja; 8 each), [danfos_home_business] (home: the old "Çdo ditë" photo; business: Kärcher BD 35/15 shop-floor
+  photo 17784; "Kërkoni ofertë" on WhatsApp), [danfos_servis] (black strip, services page + phone); the
+  WhatsApp button on every page (bottom right on computers, bottom left on phones above the theme bar; product
+  pages prefill the product); "Continue reading" -> "Lexo më shumë". Home page 7271 (Elementor data via REST,
+  then saved in Elementor so CSS and the element cache rebuild): banner -> "Oferta ballina", trust bar under
+  it, "Çfarë doni të pastroni?" + tiles, "Produktet tona" + tabs, Kärcher banner, category tiles with two bars
+  (Solucione black / Aksesorë yellow, was a green bar), home/business, servis, video, blog 3 posts (no 200 px
+  gap), contact; removed the 3 cards, "Çdo ditë...", Koha and an empty block; inner 90-100 px margins zeroed.
+  Built as draft 17779 first (owner reviewed screenshots), then live; private backup of the old page: page
+  17778 "Ballina – kopje rezervë (3 Dhjetor 2026)"; draft moved to the Trash; LiteSpeed Purge All. Checked as a
+  visitor: 6,361 px on a computer (was 8,943), 8,638 on a phone (was 13,515), no sideways scroll, every block
+  present, no Koha / "Çdo ditë" / karcher-ks.local. Lessons: Elementor caches each element's output - after a
+  REST change to _elementor_data, open the page in Elementor and save; wd_* nested element creation through
+  $e needs one create per element. Open: the home page's share image (og:image) is still the Puzzi flash-sale
+  photo (SEO setting). Record: `E:\AI Commerce\content\home-redesign-2026-12-03.json`.
+  Same evening (owner: "change this part ... as it was to show only offers"): the "Produktet tona" tabs block
+  was replaced by the original "Produkte me Ofertë" block from the backup page (WoodMart carousel, sale
+  products, out of stock hidden, autoplay), keeping only the 60 px gap; saved in Elementor, LiteSpeed purged;
+  live as a visitor: carousel back, no tabs, all other new blocks unchanged, 6,053 px on a computer.
+  [danfos_tabs] stays in the plugin, unused.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

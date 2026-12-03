@@ -1,11 +1,11 @@
 {
-  "version": "1.4.15",
+  "version": "1.4.16",
   "date": "2026-12-03",
-  "notes": "Website orders from danfosal.com arrive by themselves: an order shows the website order number, payment, the customer note, email and where the buyer came from, and Today shows New website order until it is opened.",
+  "notes": "Website orders show what the customer pays in Lek: Customer pays in the order, Lek in the orders list, Cash with the courier and the Today alert.",
   "minNative": "1.4.2",
-  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.15/Danfosal-App-1.4.15.apk",
-  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.15/danfosal-www-1.4.15.zip",
-  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.15/Danfosal-App-Setup-1.4.15.exe",
-  "bundleSha256": "14365b5c791c55fe9c5921e034e10e6b2452a8316b34a7e61bac0ea0127a18d5",
-  "bundleBytes": 441999
+  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.16/Danfosal-App-1.4.16.apk",
+  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.16/danfosal-www-1.4.16.zip",
+  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.16/Danfosal-App-Setup-1.4.16.exe",
+  "bundleSha256": "5c2b57d594debb3c39ccfe391fdf05bf74060b2fd141f56c20ac450fa89df8b4",
+  "bundleBytes": 442458
 }

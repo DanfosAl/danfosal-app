@@ -897,6 +897,58 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
+#### **91. SELL › ONLINE ORDERS: WEBSITE ORDERS ARRIVE BY THEMSELVES, EVERY DETAIL FILLED IN** — ✅ **LIVE (December 2, 2026: cloud function, WooCommerce webhooks, morning sync and AI Commerce 4.12.2 live; the app screens below ship with the next app release)**
+
+Asked by the owner on 2 Dec 2026: "when someone makes an online order, it shows on our danfosal app
+automatically with all the details filled". Found: the morning website sync already copied website
+orders, but only once a day, it had never fired (13 website orders in 13 months, the last #17331 on
+18 Aug, outside its 45-day window), it filed them as "Processing" (Danfosal's "receipt printed", so
+receipt linking skipped them), took no stock, dropped the email and showed no website details.
+Owner's choices: instantly via the cloud; take the stock (give it back if cancelled on the website);
+arrive as Ordered, show all details, a Today alert.
+
+- **One module, two ways in** (`resources/app/functions/website-order.js`, tests
+  `tests/website-order.test.mjs`, 8): `fromWoo` reads a WooCommerce REST order (name, phone, email,
+  address lines 1+2, city, note, payment, `date_created_gmt`, where the buyer came from from WooCommerce's
+  order attribution, items with the AI Commerce link code or the SKU); `planWebOrder` decides create /
+  update / link / skip; `applyWebOrder` writes the order and its stock in ONE Firestore transaction
+  (doc `onlineOrders/web-<WooCommerce id>`, so the webhook, a repeat delivery and the morning sync
+  never add it twice or take stock twice). Status map: processing -> **Ordered**, pending/on-hold ->
+  Pending, completed -> Paid, cancelled/failed -> Cancelled, refunded -> Returned; WooCommerce's open
+  statuses never pull an order back from Processing/Shipped/Delivered/Paid. New orders take their
+  matched items from stock (`stockDeducted`, like a typed order); cancelled/refunded on the website
+  gives back only what the order took (none once its easyPOS receipt is linked, which already hands
+  the stock over); reinstated takes it again. A typed order with the same name/phone within 4 days is
+  linked, not doubled. Checked on the 13 real past orders (in memory): every item matched a product,
+  the 2 typed by hand were found.
+- **Instantly** - WooCommerce › Settings › Advanced › Webhooks 1 "Danfosal App – porosi e re" (Order
+  created) and 2 "… e ndryshuar" (Order updated), API v3, both active, delivery URL
+  `https://instagramwebhook-fhxphpymhq-uc.a.run.app/website-order`. It is a route on the existing
+  public `instagramWebhook` function (now Node 22, firebase-functions 6.6.0 / admin 13.10.0) because
+  info@danfosal.com may neither make a NEW function public nor grant Secret Manager access. The
+  signature (base64 HMAC-SHA256 of the body) is checked with `WOO_WEBHOOK_SECRET`, a function setting
+  from `functions/.env.danfosal-app` (git-ignored, not packaged in the app; owner's choice) - the owner
+  pasted the same secret into both webhooks (fingerprints matched). Unsigned `webhook_id=` pings get
+  200; a bad signature 401; an order placed over 3 days ago is not created (editing an old order
+  can't import it). Items are matched with `websiteSync/links` (website id -> shop code, 87 links,
+  written by every sync run). An unused Secret Manager secret `WOO_WEBHOOK_SECRET` (version 1) was
+  left from the first attempt.
+- **Backstop** - `tools/website-sync/website-sync.mjs` uses the same module for its 45-day window
+  (each order its own transaction), and writes `websiteSync/links`. AI Commerce 4.12.2 `website_orders`
+  adds email, address line 2, `date_created_gmt` and `via` (danfosal.com's WordPress clock is UTC).
+- **App** (`online.js`, `data.js`, `today.js`): the order shows the email, a "From danfosal.com" section
+  (website order #, payment, came via, arrived by itself / by the sync, the customer's note); search
+  finds email and website number; opening it sets `seenAt`. Today: "New website order: <name>, €…"
+  (warn) until opened, Open goes straight to it (`sell.html?id=web-…#online`). Previewed with made-up
+  data and a stubbed database (desktop and 375 px, no overflow).
+- **Verified live:** function ping 200, bad signature 401, old order skipped; a made-up TEST order
+  (id 900000001, no shop product, no stock) was created as Ordered with every detail, a repeat did
+  nothing, the cancellation set Cancelled, then it was deleted. WooCommerce -> function: a hidden
+  meta `_danfos_webhook_check` on #17331 made WooCommerce deliver "Order updated" 4 s later, signature
+  accepted, skipped as old. Tests: 94 app, 100 AI Commerce.
+
+---
+
 #### **90. PRICES IN LEK, AND THE WEBSITE'S STOCK STATUS AND LEK PRICES SET FROM THE SHOP** — ✅ **LIVE (November 30, 2026: the app in version 1.4.14; AI Commerce 4.12.0 on the website the same afternoon)**
 
 Asked by the owner on 30 Nov 2026: "when I receive the machines that are out of stock in the web,

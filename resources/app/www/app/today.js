@@ -89,6 +89,17 @@ export function needsYou(a) {
             why: `The bot recorded ${a.botMissing.length === 1 ? 'one' : a.botMissing.length} with money on ${a.botMissing.length === 1 ? 'it' : 'them'} – the latest ${day(top.t)}, €${money2(top.revenue)}, ${plural(top.items, 'item', 'items')} – and no order was ever created here. Add it from the chat, or mark it as nothing to do.`,
             action: ['Open Instagram', 'sell.html#leads'] });
     }
+    // A website order came in by itself (2 Dec 2026): it's in Online orders, stock taken; until opened.
+    if (a.newWebOrders && a.newWebOrders.length) {
+        const list = a.newWebOrders, first = list[0], o = first.order;
+        const what = (o.items || []).map(i => `${Number(i.quantity) > 1 ? i.quantity + ' × ' : ''}${i.name}`).join(', ');
+        items.push({ sev: 'warn',
+            title: list.length === 1 ? `New website order: ${o.clientName || 'order #' + (o.wooNumber || '')}, €${money2(first.total)}` : `${list.length} new website orders`,
+            why: list.length === 1
+                ? `${what || 'No items'}${o.city ? ' · ' + o.city : ''}${o.paymentMethod ? ' · ' + o.paymentMethod : ''}. It’s in Online orders with everything filled in and the stock taken.`
+                : `${list.slice(0, 3).map(x => `${x.order.clientName || '#' + x.order.wooNumber} €${money2(x.total)}`).join(' · ')}${list.length > 3 ? ` and ${list.length - 3} more` : ''}. They’re in Online orders with the stock taken.`,
+            action: ['Open', list.length === 1 ? `sell.html?id=${encodeURIComponent(o._id)}#online` : 'sell.html#online'] });
+    }
     // Online orders that may also have an easyPOS receipt (Finding #87).
     if (a.receiptMaybe && a.receiptMaybe.length) items.push({ sev: 'info', title: `${plural(a.receiptMaybe.length, 'online order may', 'online orders may')} also have an easyPOS receipt`,
         why: 'Same products and money a day or two apart. If it’s the same sale, say so in Online orders and it counts once.', action: ['Check them', 'sell.html#online'] });

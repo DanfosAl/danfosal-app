@@ -7,10 +7,12 @@
 //    price is new (a discount, a change), it writes a proposal to `websitePriceProposals`.
 //    Danfosal App asks the owner (Today and Stock > Website): Accept sets the product's price,
 //    Ignore keeps it. Nothing here changes a price by itself.
-// 3. Copies new website orders into `onlineOrders` (source "Web", wooOrderId), so they count in
-//    sales and customers. They do not take stock: stockDeducted is false, and the order offers
-//    "Take from stock" like any older order. An order the owner already typed in by hand is linked,
-//    not copied twice.
+// 3. Website orders (2 Dec 2026): the cloud function websiteOrderWebhook brings each one in the moment
+//    it is placed; this run catches any it missed (last 45 days) and follows status changes, with the
+//    same rules (resources/app/functions/website-order.js): `onlineOrders/web-<id>`, every detail
+//    filled in, "Ordered", items taken from stock, given back when cancelled on the website. An
+//    order the owner already typed in by hand is linked, not copied twice. It also writes
+//    `websiteSync/links` (website product id -> shop code) for the webhook to match items.
 // 4. Writes `websiteSync/status` (when, what happened, any error) for the app to show.
 // 5. (owner, 30 Nov 2026) Reads the Bank of Albania's official rate into settings/exchangeRate and
 //    recounts the euro price of products priced in Lek. Then changes two things on the website by
@@ -42,6 +44,7 @@ import { BOA_URL, parseBoaRate, lekRecount, websiteChanges, lekCodes, onOrderByP
 
 const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
+const websiteOrder = require('../../resources/app/functions/website-order.js');
 const args = new Set(process.argv.slice(2));
 const DRY = args.has('--dry-run');
 const PUSH_ONLY = args.has('--push-only');
@@ -54,14 +57,8 @@ const ORDER_WINDOW_DAYS = 45;          // website orders read back this far (sta
 const PRICE_TOLERANCE = 0.5;           // euros: rounding is not a price change
 const REPORTS = 'C:\\Danfosal\\Reports\\website-sync';
 
-const STATUS_MAP = {
-    pending: 'Pending', 'on-hold': 'Pending', processing: 'Processing', completed: 'Paid',
-    cancelled: 'Cancelled', failed: 'Cancelled', refunded: 'Returned'
-};
-
 const r2 = n => Math.round(n * 100) / 100;
 const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const digits = s => String(s || '').replace(/\D+/g, '').slice(-8);
 const toMs = t => t == null || t === '' ? NaN : typeof t.toMillis === 'function' ? t.toMillis() : typeof t.seconds === 'number' ? t.seconds * 1000 : typeof t === 'number' ? (t < 1e12 ? t * 1000 : t) : new Date(t).getTime();
 
 let logFile = null;
@@ -191,45 +188,23 @@ function priceProposals(catalogue, products, existing, lastSeen) {
 
 // ------------------------------------------------------------------ website orders
 
-function orderImports(webOrders, danfosalOrders, products) {
-    const byCode = new Map(products.map(p => [fold(codeOf(p)), p]));
+// What the website's orders would change here, worked out on this run's copy of Danfosal (for the log
+// and the dry run). Each change is then written by websiteOrder.applyWebOrder in its own transaction,
+// which looks again - the webhook may have brought the order in meanwhile.
+function orderPlans(webOrders, danfosalOrders, products) {
+    const byId = new Map(danfosalOrders.map(o => [o._id, o]));
     const byWooId = new Map(danfosalOrders.filter(o => o.wooOrderId).map(o => [Number(o.wooOrderId), o]));
     const handTyped = danfosalOrders.filter(o => !o.wooOrderId);
-    const plan = { create: [], update: [], link: [] };
-    for (const w of webOrders) {
-        const status = STATUS_MAP[w.status];
-        if (!status) continue;                                       // checkout drafts and the like
-        const known = byWooId.get(Number(w.id));
-        if (known) {
-            if (known.wooStatus !== w.status) plan.update.push({ id: known._id, from: known.status, status, wooStatus: w.status, number: w.number, log: Array.isArray(known.activityLog) ? known.activityLog : [] });
-            continue;
-        }
-        const t = new Date(w.date_created).getTime();
-        const same = handTyped.find(o => {
-            const ot = toMs(o.timestamp) || toMs(o.orderDate);
-            const nameMatch = fold(o.clientName || o.customerName) === fold(w.customer_name);
-            const phoneMatch = digits(w.phone) && digits(o.telephone || o.phoneNumber) === digits(w.phone);
-            return (nameMatch || phoneMatch) && Math.abs(ot - t) < 4 * DAY;
-        });
-        if (same) { plan.link.push({ id: same._id, wooOrderId: w.id, wooStatus: w.status, number: w.number }); continue; }
-        const items = (w.items || []).map(i => {
-            const p = i.code ? byCode.get(fold(i.code)) : null;
-            const quantity = Number(i.quantity) || 1;
-            return { name: p ? p.name : i.name, quantity, price: r2((Number(i.total) || 0) / quantity), ...(p ? { id: p._id, productId: p._id } : {}) };
-        });
-        plan.create.push({
-            id: `web-${w.id}`,
-            data: {
-                clientName: w.customer_name || `Porosi web #${w.number}`, telephone: w.phone || '', address: w.address || '', city: w.city || '',
-                items, shippingFee: r2(Number(w.shipping_total) || 0), price: r2(items.reduce((a, i) => a + i.price * i.quantity, 0)),
-                total: r2(Number(w.total) || 0), status, source: 'Web', note: w.customer_note || '', paymentMethod: w.payment_method_title || '',
-                timestamp: new Date(t), activityLog: [{ status, timestamp: new Date(t) }],
-                wooOrderId: w.id, wooNumber: w.number, wooStatus: w.status, importedFrom: 'website', importedAt: new Date(),
-                stockDeducted: false
-            }
-        });
-    }
-    return plan;
+    return webOrders.map(w => ({
+        w, plan: websiteOrder.planWebOrder(w, { existing: byId.get(`web-${w.id}`) || byWooId.get(Number(w.id)) || null, handTyped, products, by: 'sync' })
+    }));
+}
+const ORDER_WRITES = new Set(['create', 'update', 'link']);
+function logOrderPlan({ plan }) {
+    const stock = (plan.stock || []).length ? `, stock ${plan.stock.map(m => (m.delta > 0 ? '+' : '') + m.delta).join(' ')}` : '';
+    if (plan.kind === 'create') log(`  new order #${plan.number}: ${plan.data.items.length} item(s), ${plan.data.total} €, ${plan.data.status}${stock}`);
+    else if (plan.kind === 'update') log(`  order #${plan.number}: ${plan.from} -> ${plan.to}${stock}`);
+    else if (plan.kind === 'link') log(`  order #${plan.number} was already typed in: linked`);
 }
 
 // ------------------------------------------------------------------ the day's rate, Lek prices, the website's own changes
@@ -294,6 +269,15 @@ async function applyToWebsite(s, catalogue, products, rate, onOrder = null) {
     return result;
 }
 
+// The AI Commerce links (website product id -> the shop product's code) for the cloud function, which
+// can't ask AI Commerce itself: it matches a new order's items with them (else by the website SKU).
+async function saveLinks(db, catalogue) {
+    const byWooId = Object.fromEntries(catalogue.filter(c => c.code).map(c => [String(c.id), String(c.code)]));
+    try { await db.collection('websiteSync').doc('links').set({ byWooId, count: Object.keys(byWooId).length, updatedAt: new Date() }); }
+    catch (error) { log(`Links for the website-order webhook not saved: ${error.message}`); }
+}
+const danfosalFieldValue = () => require('../../resources/app/firebase-admin-config.js').getAdmin().firestore.FieldValue;
+
 // --website-only: the rate, Lek prices and the website's stock status/Lek prices, nothing else.
 async function websiteOnly(s, db) {
     const rate = await dayRate(db);
@@ -301,6 +285,7 @@ async function websiteOnly(s, db) {
     const toOrder = (await db.collection('toOrder').get()).docs.map(d => ({ _id: d.id, ...d.data() }));
     const lekMoved = await recountLek(db, products, rate);
     const catalogue = (await website(s, { action: 'website_catalogue' })).products || [];
+    if (!DRY) await saveLinks(db, catalogue);
     const applied = await applyToWebsite(s, catalogue, products, rate, onOrderByProduct(toOrder, products));
     const summary = { ok: !applied.error, rate: rate ? rate.lekPerEur : null, lekRecounted: lekMoved, ...applied };
     if (!DRY) await db.collection('websiteSync').doc('status').set({ lastApply: { ...summary, at: new Date() } }, { merge: true }).catch(() => { });
@@ -363,33 +348,37 @@ async function main() {
         const state = (await stateRef.get()).data() || {};
         const existing = new Map((await db.collection('websitePriceProposals').get()).docs.map(d => [d.id, d.data()]));
         const prices = priceProposals(catalogue, danfosal.products, existing, state.websitePrices || {});
-        const orders = orderImports(webOrders, danfosal.orders, danfosal.products);
+        const plans = orderPlans(webOrders, danfosal.orders, danfosal.products).filter(x => ORDER_WRITES.has(x.plan.kind));
         prices.create.forEach(p => log(`  price: ${p.data.name}: shop ${p.data.shopPrice} € -> website ${p.data.websitePrice} €${p.data.onSale ? ' (offer)' : ''}`));
         prices.shared.forEach(x => log(`  CHECK LINKS in AI Commerce: ${x.names.join(' and ')} are linked to the same shop product; no price question for them until one is fixed`));
         prices.shopMoved.forEach(x => log(`  shop price changed: ${x.name}: shop ${x.shopPrice} €, website still ${x.webPrice} € (update it in AI Commerce › Produktet)`));
-        orders.create.forEach(o => log(`  new order #${o.data.wooNumber}: ${o.data.items.length} item(s), ${o.data.total} €, ${o.data.status}`));
-        orders.update.forEach(o => log(`  order #${o.number}: ${o.from} -> ${o.status}`));
-        orders.link.forEach(o => log(`  order #${o.number} was already typed in: linked`));
-        log(`Proposals: ${prices.create.length} new, ${prices.resolve.length} resolved. Orders: ${orders.create.length} new, ${orders.update.length} updated, ${orders.link.length} linked.`);
+        plans.forEach(logOrderPlan);
+        const count = kind => plans.filter(x => x.plan.kind === kind).length;
+        log(`Proposals: ${prices.create.length} new, ${prices.resolve.length} resolved. Orders to write: ${count('create')} new, ${count('update')} updated, ${count('link')} linked.`);
 
         if (DRY) { log('Dry run: nothing sent, nothing written.'); return; }
 
         const batch = db.batch();
         prices.create.forEach(p => batch.set(db.collection('websitePriceProposals').doc(p.id), p.data));
         prices.resolve.forEach(id => batch.set(db.collection('websitePriceProposals').doc(id), { status: 'resolved', updatedAt: new Date() }, { merge: true }));
-        orders.create.forEach(o => batch.create(db.collection('onlineOrders').doc(o.id), o.data));
-        orders.update.forEach(o => batch.update(db.collection('onlineOrders').doc(o.id), {
-            status: o.status, wooStatus: o.wooStatus,
-            activityLog: [...o.log, { status: o.status, timestamp: new Date(), by: 'website' }]
-        }));
-        orders.link.forEach(o => batch.set(db.collection('onlineOrders').doc(o.id), { wooOrderId: o.wooOrderId, wooStatus: o.wooStatus }, { merge: true }));
         batch.set(stateRef, { websitePrices: Object.fromEntries(catalogue.filter(c => c.price != null).map(c => [String(c.id), c.price])), updatedAt: new Date() });
         await batch.commit();
+        await saveLinks(db, catalogue);
+
+        // Each order in its own transaction, with its stock (the same code as the webhook).
+        const done = { create: 0, update: 0, link: 0, failed: 0 };
+        for (const { w } of plans) {
+            try {
+                const plan = await websiteOrder.applyWebOrder(db, danfosalFieldValue(), w, { products: danfosal.products, by: 'sync' });
+                if (done[plan.kind] !== undefined) done[plan.kind]++;
+            } catch (error) { done.failed++; log(`  order #${w.number} FAILED: ${error.message}`); }
+        }
+        if (plans.length) log(`Orders written: ${done.create} new, ${done.update} updated, ${done.link} linked${done.failed ? `, ${done.failed} failed` : ''}.`);
 
         Object.assign(status, {
             ok: true, proposalsNew: prices.create.length, proposalsResolved: prices.resolve.length,
             sharedLinks: prices.shared.map(x => x.names.join(' + ')), shopPricesMoved: prices.shopMoved.length,
-            ordersNew: orders.create.length, ordersUpdated: orders.update.length, ordersLinked: orders.link.length,
+            ordersNew: done.create, ordersUpdated: done.update, ordersLinked: done.link, ordersFailed: done.failed,
             rate: rate ? { lekPerEur: rate.lekPerEur, date: rate.date || null } : null, lekRecounted: lekMoved,
             websiteStockChanged: applied.stockChanged, websitePricesChanged: applied.pricesChanged, websiteApplyError: applied.error || null,
             finishedAt: new Date()

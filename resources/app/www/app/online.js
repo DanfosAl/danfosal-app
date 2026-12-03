@@ -9,6 +9,11 @@
 // when one was cancelled - so every cancellation inflated stock. New orders now take their items
 // off stock in the same batch and are marked stockDeducted; only those give stock back when
 // cancelled or returned. Older orders offer "Take from stock" instead of guessing.
+//
+// Website orders (2 Dec 2026) arrive by themselves within moments (cloud function websiteOrderWebhook,
+// functions/website-order.js): every detail filled in, Ordered, stock taken. The order shows what the
+// website knows (order #, payment, the customer's note, email, where they came from); opening it
+// marks it seen, which clears the "New website order" item on Today.
 import { db, collection, doc, getDoc, setDoc, writeBatch, increment, updateDoc, deleteDoc } from './firebase.js';
 import { esc, eur, int, icon, plural, day, fold, money2, dateTime, toast, openDrawer, openModal } from './ui.js';
 import { DAY, WALKIN, orderTime, orderTotal, rankProducts, customerDirectory, toMs, realSerial, saleTime, shortInvoice, saleInvoiceNumber
@@ -104,7 +109,7 @@ export function renderOnline(ctx) {
         <div class="table-wrap" style="max-height:calc(100vh - 380px)"><table class="dt"><thead><tr><th>Date</th><th>Customer</th><th>Items</th><th class="n">Total</th><th>Source</th><th>Status</th></tr></thead><tbody id="on-body"></tbody></table></div>`;
     const draw = () => {
         const terms = fold(on.q).trim().split(/\s+/).filter(Boolean);
-        const searched = orders.filter(o => { const hay = fold(`${who(o)} ${phoneOf(o)} ${addressOf(o)} ${(o.items || []).map(i => i.name).join(' ')}`); return terms.every(t => hay.includes(t)); });
+        const searched = orders.filter(o => { const hay = fold(`${who(o)} ${phoneOf(o)} ${addressOf(o)} ${o.email || ''} ${o.wooNumber || ''} ${(o.items || []).map(i => i.name).join(' ')}`); return terms.every(t => hay.includes(t)); });
         ctx.body.querySelector('#on-f').innerHTML = FILTERS.filter(([id, , t]) => id === 'open' || id === 'all' || searched.some(t))
             .map(([id, label, t]) => `<button class="filter" type="button" data-f="${esc(id)}" aria-pressed="${id === on.filter}">${esc(label)}<span class="n">${int(searched.filter(t).length)}</span></button>`).join('');
         const f = FILTERS.find(x => x[0] === on.filter) || FILTERS[0];
@@ -189,6 +194,16 @@ function receiptBox(o, m) {
             <button class="btn small" type="button" data-link="${i}">${icon('link')}This one</button></div>`).join('')}</div></section>`;
 }
 
+// What danfosal.com knows about an order from the website: its number there, how it's paid, where the
+// buyer came from and the note they wrote at checkout.
+function websiteBox(o) {
+    if (!o.wooOrderId && o.importedFrom !== 'website') return '';
+    const facts = [`Order #${esc(o.wooNumber || o.wooOrderId)}`, o.paymentMethod ? esc(o.paymentMethod) : '', o.webVia ? `came via ${esc(o.webVia)}` : '',
+        o.importedBy === 'webhook' ? 'arrived by itself' : o.importedFrom === 'website' ? 'brought in by the morning sync' : 'typed in here, linked to the website order'].filter(Boolean);
+    return `<section><h3>From danfosal.com</h3><p style="margin:0">${facts.join(' · ')}</p>
+        ${o.note ? `<p style="margin:6px 0 0;white-space:pre-wrap"><span class="muted">Customer’s note:</span> ${esc(o.note)}</p>` : ''}</section>`;
+}
+
 function checkBox(o, orders) {
     const c = orderChecks(o, orders, orderTime), agreed = agreedPrices(o);
     if (!c.length && !agreed.length) return '';
@@ -232,8 +247,9 @@ export function orderDetail(ctx, o) {
             </div>
             <label class="fld">Status<select id="od-status">${ORDER_STATUSES.map(s => `<option${s === status ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>
                 <span class="hint" id="od-hint">${o.stockDeducted ? 'Returned or Cancelled puts the items back in stock.' : 'This order never took stock, so changing its status doesn’t change stock.'}</span></label>
-            <section><h3>Customer</h3><p style="margin:0">${esc(who(o) || '–')}${phoneOf(o) ? ` · <a href="tel:${esc(phoneOf(o).replace(/\s/g, ''))}">${esc(phoneOf(o))}</a>` : ''}</p>
+            <section><h3>Customer</h3><p style="margin:0">${esc(who(o) || '–')}${phoneOf(o) ? ` · <a href="tel:${esc(phoneOf(o).replace(/\s/g, ''))}">${esc(phoneOf(o))}</a>` : ''}${o.email ? ` · <a href="mailto:${esc(o.email)}">${esc(o.email)}</a>` : ''}</p>
                 <p class="empty" style="margin:2px 0 0">${esc(addressOf(o) || 'No address')}</p></section>
+            ${websiteBox(o)}
             ${checkBox(o, ctx.model.orders)}
             ${receiptBox(o, ctx.model)}
             ${o.instagramId ? `<section id="od-chat"><h3>From the Instagram chat</h3><p class="empty">Reading the chat…</p></section>` : ''}
@@ -248,6 +264,11 @@ export function orderDetail(ctx, o) {
     });
 
     if (o.instagramId) showOrderChat(el.querySelector('#od-chat'), o);
+    // A website order that came in by itself: seen now (clears the Today item).
+    if (o.importedFrom === 'website' && !o.seenAt) {
+        o.seenAt = Date.now();
+        updateDoc(doc(db, 'onlineOrders', o._id), { seenAt: o.seenAt }).catch(e => console.warn('Couldn’t mark the website order seen', e));
+    }
     const unlink = el.querySelector('#od-unlink');
     if (unlink) unlink.addEventListener('click', async () => {
         try { await unlinkReceipt(o, o.receiptSaleId || o._receipt); toast('Unlinked – the order and the receipt count as two sales again'); close(); await ctx.reload(); }

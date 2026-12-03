@@ -1,2 +1,5 @@
 node_modules/
 *.local
+# Function settings with secrets (WOO_WEBHOOK_SECRET): never in the public repo.
+.env
+.env.*

@@ -650,6 +650,9 @@ export function analyze(m, now = Date.now()) {
     const openOrders = m.orders.filter(o => !CLOSED_ORDER.has(o.status))
         .map(o => ({ order: o, ageDays: Math.floor((now - orderTime(o)) / DAY) }))
         .sort((a, b) => b.ageDays - a.ageDays);
+    // Website orders that came in by themselves (2 Dec 2026) and nobody has opened yet: newest first.
+    const newWebOrders = m.orders.filter(o => o.importedFrom === 'website' && !o.seenAt && !CLOSED_ORDER.has(o.status) && orderTime(o) >= now - 14 * DAY)
+        .sort((x, y) => orderTime(y) - orderTime(x)).map(o => ({ order: o, total: orderTotal(o) }));
     const owed = m.debts.filter(d => Number(d.remainingBalance) > 0);
     const owedTotal = owed.reduce((a, d) => a + Number(d.remainingBalance), 0);
 
@@ -715,7 +718,7 @@ export function analyze(m, now = Date.now()) {
         productsSold: Object.keys(soldUnits).length,
         needsCount,
         customers: firstSeen.size, newCustomers30, customerNames: [...firstSeen.values()].map(v => v.name),
-        openTickets, openOrders, owed, owedTotal,
+        openTickets, openOrders, newWebOrders, owed, owedTotal,
         lastEasypos, polluted,
         activity, lastSale,
         websitePrices: (m.websiteProposals || []).filter(p => p.status === 'pending').sort((x, y) => String(x.name).localeCompare(String(y.name))),

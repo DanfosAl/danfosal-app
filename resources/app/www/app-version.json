@@ -1,11 +1,11 @@
 {
-  "version": "1.4.14",
-  "date": "2026-11-30",
-  "notes": "Service > Find the sale: who bought a machine that came back, by receipt, phone, model, serial, name or date. Prices in Lek, counted in euros at the day's official rate. The website's stock status and Lek prices set from the shop (with AI Commerce 4.12).",
+  "version": "1.4.15",
+  "date": "2026-12-03",
+  "notes": "Website orders from danfosal.com arrive by themselves: an order shows the website order number, payment, the customer note, email and where the buyer came from, and Today shows New website order until it is opened.",
   "minNative": "1.4.2",
-  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.14/Danfosal-App-1.4.14.apk",
-  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.14/danfosal-www-1.4.14.zip",
-  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.14/Danfosal-App-Setup-1.4.14.exe",
-  "bundleSha256": "a80bad0c707d2f3528f93f17667e6678576e2e43fe3d4105732fe462f247506b",
-  "bundleBytes": 441012
+  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.15/Danfosal-App-1.4.15.apk",
+  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.15/danfosal-www-1.4.15.zip",
+  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.15/Danfosal-App-Setup-1.4.15.exe",
+  "bundleSha256": "14365b5c791c55fe9c5921e034e10e6b2452a8316b34a7e61bac0ea0127a18d5",
+  "bundleBytes": 441999
 }

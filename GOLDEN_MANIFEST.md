@@ -1378,6 +1378,23 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   3 items in the cart at 24.100 Lekë, no € (cart emptied after); Star 60 CCM 750 € + RM 760 -> 70.100 Lekë;
   K/BD/HD boxes stay in euros; phone width: cards slide, no sideways scroll; all 31 pages checked as a
   visitor after Purge All. Record: `E:\AI Commerce\content\accessories-bought-together-2026-12-03.json`.
+  Later the same day (owner: "add blihen bashk ... beneath [the add-to-cart button], before description as
+  smaller icons, also the similar products should not show something that is out of stock"; chose the small
+  box only, and "hide S'ka stok, fill from the family"): new plugin **danfos-product-page 1.0.0**
+  (`E:\AI Commerce\plugins\danfos-product-page`, zip in releases). (1) A small "Blihen shpesh bashkë" box at
+  `woocommerce_single_product_summary` 31 - right under the add-to-cart form, before SKU/category: 48 px
+  pictures, tick boxes (unticked), name (links to the product), price, total + "Për N produkt(e)", button
+  "Shtoji bashkë në shportë" (disabled until something is ticked). Its own small script (WoodMart's needs its
+  carousel) calls WoodMart's AJAX `woodmart_update_frequently_bought_price` for the total (Lek via
+  danfos-lek-price) and `woodmart_purchasable_fbt_products` to add, then triggers `added_to_cart` so the
+  header and side cart update. Same bundle rules as WoodMart (out-of-stock machine -> no box, out-of-stock
+  items left out). WoodMart's big box is removed (`remove_action('woodmart_after_product_tabs', [Frontend::
+  get_instance(), 'get_bought_together_products'])` on `wp`). (2) `woocommerce_related_products` filter:
+  "S'ka stok" dropped, "Me porosi" kept, the row (WoodMart shows 3) filled with in-stock/Me porosi products
+  of the same top-level family (Shtëpiake, Profesional, Solucione, Aksesorë), random. Tested offline (19
+  checks) and live: SC 3 18.500 -> 21.300 -> 24.100 Lekë, the picture ticks too; the button put the 3 items
+  in the cart, header "3 items 24.100 Lekë", side cart opened in Lek (cart emptied after); as a visitor 8
+  pages: small box only, no out-of-stock in "Produkte të afërt"; phone width fine.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

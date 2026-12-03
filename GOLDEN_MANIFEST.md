@@ -1423,6 +1423,20 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   checks) and live: SC 3 18.500 -> 21.300 -> 24.100 Lekë, the picture ticks too; the button put the 3 items
   in the cart, header "3 items 24.100 Lekë", side cart opened in Lek (cart emptied after); as a visitor 8
   pages: small box only, no out-of-stock in "Produkte të afërt"; phone width fine.
+- **Fonts from the old development address, 3 Dec 2026 (owner: "fix the font issue"):** every page asked for
+  Roboto / Roboto Slab from `http://karcher-ks.local/...` (the site's development address), blocked as mixed
+  content - about 225 console errors a page. Cause: Elementor's local copies of its Google fonts were made in
+  April 2025 on the development site (`uploads/elementor/google-fonts/css/roboto.css` + `robotoslab.css`,
+  ver 1745223431, cached by browsers for a year) and `Google_Font::enqueue()` keeps serving a saved copy even
+  though "Load Google Fonts Locally" was later set to Disable. Fix through Elementor's own settings (Settings >
+  Performance): "Load Google Fonts Locally" Enable, "Google Fonts Load" swap -> auto -> swap (a change of
+  `elementor_font_display` runs `Google_Font::clear_cache`, which deletes the copies and the option). The next
+  page view downloaded fresh copies: 162 + 63 font URLs all `https://danfosal.com/...`, `font-display: swap`,
+  new versions (1796308482 / ...511) so browsers drop the year-cached file; LiteSpeed Purge All. Checked as a
+  visitor: home, SC 3, shop, contact and Aksesorë pages reference only the new files; the browser console shows
+  no errors on the home and SC 3 pages (was ~225). The visible text uses Inter and League Spartan (the theme's
+  fonts, unaffected); Roboto is Elementor's default kit font. Record:
+  `E:\AI Commerce\content\fonts-2026-12-03.json`.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

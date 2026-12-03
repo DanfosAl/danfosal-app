@@ -169,3 +169,48 @@ test('a website order typed in by hand earlier is found by its WooCommerce id an
     assert.equal(db.store.has('onlineOrders/web-17400'), false);
     assert.equal(db.store.get('products/se4').stock, 1);
 });
+
+// 3 Dec 2026: an order the website took in Lek (danfos-lek-price 1.3.0 puts danfos_lek on the order JSON).
+const lekOrder = (over = {}) => wooOrder({
+    line_items: [
+        { id: 501, product_id: 16250, sku: 'SE4-WEB', name: 'Karcher SE 4', quantity: 1, total: '334.00', total_tax: '0.00' },
+        { id: 502, product_id: 16182, sku: '6.295-771.0', name: 'Karcher RM 519 Carpet &amp; Upholstery 1L', quantity: 2, total: '26.00', total_tax: '0.00' }
+    ],
+    total: '360.00',
+    danfos_lek: { total: 32400, subtotal: 32400, shipping: 0, fees: 0, discount: 0, rate: 89.72, lines: [{ id: 501, product_id: 16250, quantity: 1, unit: 30000 }, { id: 502, product_id: 16182, quantity: 2, unit: 1200 }] },
+    ...over
+});
+
+test('Lek: what the customer pays reaches the order - total, rate and each line, euros unchanged', () => {
+    const w = wo.fromWoo(lekOrder(), LINKS);
+    assert.deepEqual(w.lek, { total: 32400, shipping: 0, rate: 89.72 });
+    assert.deepEqual(w.items.map(i => i.lek_unit), [30000, 1200]);
+    const d = wo.planWebOrder(w, { products, now: NOW, by: 'webhook', maxAgeDays: 3 }).data;
+    assert.deepEqual([d.lekTotal, d.lekShipping, d.lekRate, d.total], [32400, 0, 89.72, 360]);
+    assert.deepEqual(d.items.map(i => [i.name, i.price, i.priceLek]), [['SE 4', 334, 30000], ['RM 519 1L', 13, 1200]]);
+});
+
+test('Lek: older order JSON (only the order meta) still gives the total; an order in euros gets no Lek fields', () => {
+    const metaOnly = wooOrder({ meta_data: [...wooOrder().meta_data, { key: '_danfos_lek_total', value: '37700' }, { key: '_danfos_lek_rate', value: '89.72' }] });
+    const w = wo.fromWoo(metaOnly, LINKS);
+    assert.deepEqual(w.lek, { total: 37700, shipping: 0, rate: 89.72 });
+    assert.deepEqual(w.items.map(i => i.lek_unit), [null, null, null]);
+    const d = wo.planWebOrder(w, { products, now: NOW }).data;
+    assert.equal(d.lekTotal, 37700);
+    assert.equal('priceLek' in d.items[0], false);
+    const euro = wo.planWebOrder(wo.fromWoo(wooOrder(), LINKS), { products, now: NOW }).data;
+    assert.equal('lekTotal' in euro, false);
+    assert.equal(wo.fromWoo(wooOrder(), LINKS).lek, null);
+});
+
+test('Lek: an order already in Danfosal without it gets it on the next delivery, once; a typed order linked gets it too', () => {
+    const known = { _id: 'web-17400', status: 'Ordered', wooStatus: 'processing', stockDeducted: true, activityLog: [], items: [] };
+    const same = wo.planWebOrder(wo.fromWoo(lekOrder(), LINKS), { existing: known, now: NOW });
+    assert.deepEqual([same.kind, same.fields, same.stock], ['update', { lekTotal: 32400, lekShipping: 0, lekRate: 89.72 }, []]);
+    assert.equal(wo.planWebOrder(wo.fromWoo(lekOrder(), LINKS), { existing: { ...known, lekTotal: 32400 }, now: NOW }).kind, 'none');
+    const paid = wo.planWebOrder(wo.fromWoo(lekOrder({ status: 'completed' }), LINKS), { existing: known, now: NOW });
+    assert.deepEqual([paid.fields.status, paid.fields.lekTotal], ['Paid', 32400]);
+    const typed = { _id: 'abc', clientName: 'Arta Test', telephone: '', timestamp: new Date('2026-12-02T12:00:00Z') };
+    const link = wo.planWebOrder(wo.fromWoo(lekOrder(), LINKS), { products, now: NOW, handTyped: [typed] });
+    assert.deepEqual([link.kind, link.fields.lekTotal], ['link', 32400]);
+});

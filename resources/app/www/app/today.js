@@ -3,6 +3,10 @@
 import { esc, eur, int, pct, icon, plural, ago, clock, sparkline, day, money2 } from './ui.js';
 import { RESTOCK_DAYS, SALES_WINDOW_DAYS, WALKIN, toMs
 } from './data.js';
+import { lekText } from './lek.js';
+
+// A website order's amount: what the customer pays in Lek when the website took it in Lek (3 Dec 2026).
+const webAmount = x => (Number(x.order.lekTotal) > 0 ? lekText(x.order.lekTotal) : `€${money2(x.total)}`);
 
 const GOAL_KEY = 'dailyRevenueGoal';   // same setting the retired Smart Dashboard used, so the goal carries over
 
@@ -94,10 +98,10 @@ export function needsYou(a) {
         const list = a.newWebOrders, first = list[0], o = first.order;
         const what = (o.items || []).map(i => `${Number(i.quantity) > 1 ? i.quantity + ' × ' : ''}${i.name}`).join(', ');
         items.push({ sev: 'warn',
-            title: list.length === 1 ? `New website order: ${o.clientName || 'order #' + (o.wooNumber || '')}, €${money2(first.total)}` : `${list.length} new website orders`,
+            title: list.length === 1 ? `New website order: ${o.clientName || 'order #' + (o.wooNumber || '')}, ${webAmount(first)}` : `${list.length} new website orders`,
             why: list.length === 1
-                ? `${what || 'No items'}${o.city ? ' · ' + o.city : ''}${o.paymentMethod ? ' · ' + o.paymentMethod : ''}. It’s in Online orders with everything filled in and the stock taken.`
-                : `${list.slice(0, 3).map(x => `${x.order.clientName || '#' + x.order.wooNumber} €${money2(x.total)}`).join(' · ')}${list.length > 3 ? ` and ${list.length - 3} more` : ''}. They’re in Online orders with the stock taken.`,
+                ? `${what || 'No items'}${o.city ? ' · ' + o.city : ''}${o.paymentMethod ? ' · ' + o.paymentMethod : ''}${Number(o.lekTotal) > 0 ? ` · priced in Lek (€${money2(first.total)})` : ''}. It’s in Online orders with everything filled in and the stock taken.`
+                : `${list.slice(0, 3).map(x => `${x.order.clientName || '#' + x.order.wooNumber} ${webAmount(x)}`).join(' · ')}${list.length > 3 ? ` and ${list.length - 3} more` : ''}. They’re in Online orders with the stock taken.`,
             action: ['Open', list.length === 1 ? `sell.html?id=${encodeURIComponent(o._id)}#online` : 'sell.html#online'] });
     }
     // Online orders that may also have an easyPOS receipt (Finding #87).

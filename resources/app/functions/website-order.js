@@ -10,7 +10,9 @@
 // A new website order is filled in like one typed by hand, plus what the website knows: name, phone,
 // email, address, city, items matched to the shop's products (through AI Commerce's confirmed links,
 // else the website SKU), prices, shipping, total, payment method, the customer's note, the website
-// order number and where the buyer came from. It starts as "Ordered" and TAKES ITS ITEMS FROM STOCK
+// order number and where the buyer came from - and, for an order the website took in Lek, what the
+// customer pays in Lek (lekTotal, lekShipping, lekRate; each line's priceLek), while the euro figures
+// stay what Danfosal counts with. It starts as "Ordered" and TAKES ITS ITEMS FROM STOCK
 // (stockDeducted), like a typed order; cancelled or refunded on the website -> the items go back.
 // Linking its easyPOS receipt later hands the stock over as for any order (receiptlink.js).
 //
@@ -64,6 +66,20 @@ function orderTimeOf(w) {
 const joinLine = (...parts) => parts.map(x => String(x || '').trim()).filter(Boolean).join(', ');
 const fullName = a => [a.first_name, a.last_name].map(x => String(x || '').trim()).filter(Boolean).join(' ');
 
+// What the customer pays in Lek (3 Dec 2026): when the cart held a Lek-priced product the website shows
+// and takes the order in Lek (danfos-lek-price 1.1.0+), saved on the order; 1.3.0 puts it on the order JSON
+// as danfos_lek { total, shipping, rate, lines: [{ id, unit }] }. Older JSON: the order meta, no lines.
+// -> { total, shipping, rate, units: { line item id: Lek each } } or null (an order in euros).
+function lekOf(o) {
+    const d = o.danfos_lek && typeof o.danfos_lek === 'object' ? o.danfos_lek : null;
+    const meta = k => { const m = (o.meta_data || []).find(x => x && x.key === k); return m ? m.value : null; };
+    const total = Math.round(Number(d ? d.total : meta('_danfos_lek_total')) || 0);
+    if (total <= 0) return null;
+    const units = {};
+    ((d && d.lines) || []).forEach(l => { if (l && Number(l.unit) > 0) units[String(l.id)] = Math.round(Number(l.unit)); });
+    return { total, shipping: Math.round(Number(d ? d.shipping : meta('_danfos_lek_shipping')) || 0), rate: Number(d ? d.rate : meta('_danfos_lek_rate')) || null, units };
+}
+
 // A WooCommerce order as the webhook sends it (REST v3) -> the shape AI Commerce's website_orders
 // returns, so both ways in share everything after this. codeByWooId: website product id -> the shop
 // product's code, from the AI Commerce links (websiteSync/links, written by the morning sync).
@@ -72,6 +88,7 @@ function fromWoo(o, codeByWooId = {}) {
     const meta = k => { const m = (o.meta_data || []).find(x => x && x.key === k); return m && m.value != null ? String(m.value) : ''; };
     const via = [meta('_wc_order_attribution_utm_source') || meta('_wc_order_attribution_source_type'), meta('_wc_order_attribution_device_type')]
         .filter(v => v && v !== '(none)').join(' · ');
+    const lek = lekOf(o);
     return {
         id: Number(o.id),
         number: String(o.number || o.id || ''),
@@ -89,15 +106,22 @@ function fromWoo(o, codeByWooId = {}) {
         address: joinLine(s.address_1, s.address_2) || joinLine(b.address_1, b.address_2),
         customer_note: String(o.customer_note || ''),
         via,
+        lek: lek ? { total: lek.total, shipping: lek.shipping, rate: lek.rate } : null,
         items: (o.line_items || []).map(i => ({
             product_id: Number(i.product_id) || 0,
             code: codeByWooId[String(i.product_id)] || (String(i.sku || '').trim() || null),
             name: decode(i.name),
             quantity: Number(i.quantity) || 0,
-            total: (Number(i.total) || 0) + (Number(i.total_tax) || 0)
+            total: (Number(i.total) || 0) + (Number(i.total_tax) || 0),
+            lek_unit: lek && lek.units[String(i.id)] ? lek.units[String(i.id)] : null
         }))
     };
 }
+
+// The Danfosal order fields for what the customer pays in Lek; none for an order in euros.
+const lekOrderFields = w => (w && w.lek && Number(w.lek.total) > 0
+    ? { lekTotal: Math.round(Number(w.lek.total)), lekShipping: Math.round(Number(w.lek.shipping) || 0), lekRate: Number(w.lek.rate) || null }
+    : {});
 
 // The order's lines, matched to the shop's products by code (as for typed orders: name, quantity,
 // price each incl. VAT, id).
@@ -106,7 +130,7 @@ function orderItems(w, products) {
     return (w.items || []).map(i => {
         const p = i.code ? byCode.get(fold(i.code)) : null;
         const quantity = Number(i.quantity) || 1;
-        return { name: p ? p.name : decode(i.name), quantity, price: r2((Number(i.total) || 0) / quantity), ...(p ? { id: p._id, productId: p._id } : {}) };
+        return { name: p ? p.name : decode(i.name), quantity, price: r2((Number(i.total) || 0) / quantity), ...(Number(i.lek_unit) > 0 ? { priceLek: Math.round(Number(i.lek_unit)) } : {}), ...(p ? { id: p._id, productId: p._id } : {}) };
     });
 }
 const itemProduct = i => i.id || i.productId || null;
@@ -121,8 +145,14 @@ const stockMoves = (items, sign) => {
 // from Processing / Shipped / Delivered / Paid; cancelled or refunded give the stock back (only what
 // the order took); an order brought back from cancelled takes it again.
 function statusUpdate(known, w, now) {
-    if (known.wooStatus === w.status) return { kind: 'none', id: known._id };
-    const fields = { wooStatus: w.status };
+    // An order that came in before its Lek amount reached Danfosal gets it on the next delivery.
+    const lekFill = known.lekTotal == null ? lekOrderFields(w) : {};
+    if (known.wooStatus === w.status) {
+        return Object.keys(lekFill).length
+            ? { kind: 'update', id: known._id, number: w.number, fields: lekFill, stock: [], from: known.status || 'Ordered', to: known.status || 'Ordered' }
+            : { kind: 'none', id: known._id };
+    }
+    const fields = { wooStatus: w.status, ...lekFill };
     const prev = known.status || 'Ordered';
     const next = STATUS_MAP[w.status];
     let stock = [];
@@ -162,6 +192,7 @@ function planWebOrder(w, ctx) {
         const fields = { wooOrderId: w.id, wooNumber: w.number, wooStatus: w.status };
         if (w.email && !same.email) fields.email = w.email;
         if (w.via && !same.webVia) fields.webVia = w.via;
+        if (same.lekTotal == null) Object.assign(fields, lekOrderFields(w));
         return { kind: 'link', id: same._id, number: w.number, fields, stock: [] };
     }
     const items = orderItems(w, products);
@@ -172,7 +203,7 @@ function planWebOrder(w, ctx) {
         address: w.address || '', city: w.city || '',
         items, shippingFee: r2(Number(w.shipping_total) || 0), price: r2(items.reduce((a, i) => a + i.price * i.quantity, 0)),
         total: r2(Number(w.total) || 0), status, source: 'Web', note: w.customer_note || '', paymentMethod: w.payment_method_title || '',
-        webVia: w.via || '',
+        webVia: w.via || '', ...lekOrderFields(w),
         timestamp: placed, activityLog: [{ status, timestamp: placed, by: 'website' }],
         wooOrderId: w.id, wooNumber: w.number, wooStatus: w.status,
         importedFrom: 'website', importedBy: by, importedAt: new Date(now),
@@ -210,4 +241,4 @@ async function applyWebOrder(db, FieldValue, w, opts = {}) {
     });
 }
 
-module.exports = { STATUS_MAP, NEW_ORDER_DAYS, verifyWooSignature, orderTimeOf, fromWoo, orderItems, statusUpdate, planWebOrder, applyWebOrder, fold, codeOf };
+module.exports = { STATUS_MAP, NEW_ORDER_DAYS, verifyWooSignature, orderTimeOf, fromWoo, lekOf, lekOrderFields, orderItems, statusUpdate, planWebOrder, applyWebOrder, fold, codeOf };

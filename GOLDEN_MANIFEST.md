@@ -953,6 +953,33 @@ arrive as Ordered, show all details, a Today alert.
   order skipped. Tidied: the unused Secret Manager secret `WOO_WEBHOOK_SECRET` destroyed; the test meta
   `_danfos_webhook_check` removed from #17331 (status/total unchanged). Released as Danfosal 1.4.15 the
   same morning (the app screens above).
+- **What the customer pays in Lek, 3 Dec 2026 (owner: do it; chose order details, orders list + courier
+  cash, Today alert; and one real test order, removed after):** since danfos-lek-price 1.1.0 a cart with a
+  Lek product is shown, taken and emailed in Lek (cash on delivery), while WooCommerce and Danfosal keep
+  euros - so the cash to collect was only on the website. Now: **danfos-lek-price 1.3.0** adds
+  `danfos_lek` {total, subtotal, shipping, fees, discount, rate, lines [{id, product_id, quantity, unit}]}
+  to the order JSON (`woocommerce_rest_prepare_shop_order_object`; the REST API and the webhooks; the line
+  Lek prices are hidden item meta WooCommerce leaves out). `functions/website-order.js`: `lekOf` (falls back
+  to the `_danfos_lek_*` order meta) -> `w.lek` + each item's `lek_unit`; a new order gets `lekTotal`,
+  `lekShipping`, `lekRate` and each line `priceLek` (euro fields unchanged); an order already in Danfosal
+  without them, or a typed one being linked, gets them on the next delivery (once). **AI Commerce 4.12.3**:
+  `website_orders` returns the same `lek` and `lek_unit` (the morning backstop; uploaded via cPanel, the
+  3 old files in the cPanel Trash, zip `ai-commerce-4.12.3.zip`). App: Sell › Online orders - the details
+  show "Customer pays 21,300 L" beside "Total €237.00", each line in Lek with its euros, and the website box
+  "priced in Lek: the customer pays … (1 € = 89.72 L)"; the list shows the Lek under the euro total; "Cash
+  with the courier" shows each Lek order's Lek and "… of it to collect in Lek"; the Paid toast says the
+  Lek; Today: "New website order: Name, 21,300 L … priced in Lek (€237.00)". Lek in the app's own format
+  (`lekText`, "21,300 L"). Tests: 97 app (3 new), 100 AI Commerce, plugin 5 new + earlier suites. Live
+  test (approved): guest order #17766 from the built-in browser (TEST name, the shop's own email, pickup,
+  COD), SC 3 + floor cloth set through the small "Blihen shpesh bashkë" box: checkout and thank-you
+  21.300 Lekë; REST/webhook `danfos_lek` 21300 with lines 18500/2800; Danfosal `web-17766` by the webhook
+  within a minute with lekTotal 21300 and line priceLek, stock taken (SC 3 0 -> -1, floor set 3 -> 2);
+  sync.php 4.12.3 returned the same; the four screens checked in the preview (owner signed in; the order
+  marked Shipped to see the courier panel); cancelled on the website -> "Cancelled by website" in Danfosal
+  within seconds, stock back (0 / 3); the WooCommerce order trashed, the Danfosal order deleted, nothing
+  listed by the sync after. Also: Danfosal product "Karcher RM 760 OA, Tapete, 1KG" renamed "…, 0.8KG"
+  (Kärcher's pack 6.295-849.0 is 0.8 kg; no receipt names on it). The app screens need the next release.
+  Record: `E:\AI Commerce\content\lek-on-web-orders-2026-12-03.json`.
 
 ---
 

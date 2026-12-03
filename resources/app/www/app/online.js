@@ -26,6 +26,11 @@ import { withCourier } from './courier.js';
 import { linkReceipt, unlinkReceipt, notSamePair } from './receiptlink.js';
 import { matchKind } from './orderreceipts.js';
 import { chatLink } from './followups.js';
+import { lekText } from './lek.js';
+
+// What a website customer pays in Lek (3 Dec 2026): an order the website took in Lek carries lekTotal
+// (and each line priceLek) beside the euros Danfosal counts with - the cash to collect on delivery.
+const lekPaid = o => (o && Number(o.lekTotal) > 0 ? Math.round(Number(o.lekTotal)) : 0);
 
 const r2 = n => Math.round(n * 100) / 100;
 export const ORDER_STATUSES = ['New Lead', 'Ordered', 'Pending', 'Processing', 'Shipped', 'Delivered', 'Paid', 'Returned', 'Cancelled'];
@@ -61,11 +66,12 @@ function maybePanel(list) {
 function courierPanel(c, now) {
     if (!c.list.length) return '';
     const shown = c.list.slice(0, 10);
+    const inLek = c.list.filter(x => lekPaid(x.o));
     return `<div class="panel" id="on-courier">
-        <div class="viz-head"><h2 class="panel-title">${icon('local_shipping')} Cash with the courier</h2><span class="muted" style="font-size:12.5px">${eur(c.total)} from ${plural(c.list.length, 'order', 'orders')}${c.late ? ` · ${c.late} over a week` : ''}</span></div>
+        <div class="viz-head"><h2 class="panel-title">${icon('local_shipping')} Cash with the courier</h2><span class="muted" style="font-size:12.5px">${eur(c.total)} from ${plural(c.list.length, 'order', 'orders')}${inLek.length ? ` · ${lekText(inLek.reduce((s, x) => s + lekPaid(x.o), 0))} of it to collect in Lek` : ''}${c.late ? ` · ${c.late} over a week` : ''}</span></div>
         <div class="lines">${shown.map(x => `<div class="line" style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap">
             <div style="flex:1 1 200px;min-width:0"><b>${esc(who(x.o) || 'Order')}</b><span${x.days > 7 ? ' style="color:var(--warn)"' : ''}>${esc(x.o.status)} ${x.since ? esc(day(x.since)) : ''}${x.days !== null ? ' · ' + (x.days === 0 ? 'today' : plural(x.days, 'day', 'days') + ' ago') : ''}</span></div>
-            <span class="n" style="margin-left:auto">${eur(x.amount, 2)}</span>
+            <span class="n" style="margin-left:auto">${lekPaid(x.o) ? `<b title="The customer pays in Lek">${lekText(lekPaid(x.o))}</b> <span class="muted">${eur(x.amount, 2)}</span>` : eur(x.amount, 2)}</span>
             <button class="btn small" type="button" data-paid="${esc(x.o._id)}">${icon('payments')}Paid</button></div>`).join('')}</div>
         ${c.list.length > shown.length ? `<p class="muted" style="margin:6px 0 0">and ${plural(c.list.length - shown.length, 'more order', 'more orders')} – filter by Shipped or Delivered below.</p>` : ''}
         <p class="chart-note">Orders marked Shipped or Delivered but not Paid: the courier still holds that cash. Press Paid when it’s handed over.</p>
@@ -118,7 +124,7 @@ export function renderOnline(ctx) {
                 <td class="muted" style="white-space:nowrap">${isNaN(orderTime(o)) ? '–' : esc(day(orderTime(o))) + ' ' + new Date(orderTime(o)).getFullYear()}</td>
                 <td class="name"><b>${esc(who(o) || '?')}</b><span>${esc([phoneOf(o), o.city].filter(Boolean).join(' · '))}</span></td>
                 <td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((o.items || []).map(i => `${Number(i.quantity) > 1 ? i.quantity + ' × ' : ''}${i.name}`).join(', ') || o.productName || '–')}</td>
-                <td class="n">${eur(orderTotal(o), 2)}</td>
+                <td class="n">${eur(orderTotal(o), 2)}${lekPaid(o) ? `<span class="muted" style="display:block;font-size:11.5px" title="The customer pays in Lek">${lekText(lekPaid(o))}</span>` : ''}</td>
                 <td class="muted">${esc(sourceOf(o))}</td>
                 <td><span class="chip ${CHIP[o.status || 'Ordered'] ?? ''}">${esc(o.status || 'Ordered')}</span>${checkChip(o, orders)}${o.receiptSaleId || o._receipt ? ` <span class="chip" title="Rung through easyPOS: counted once, with its receipt">${icon('receipt_long')}</span>` : ''}</td></tr>`).join('')
             || '<tr><td colspan="6" class="muted" style="padding:18px">No orders match.</td></tr>';
@@ -146,7 +152,7 @@ export function renderOnline(ctx) {
         try {
             const logNow = [{ status: 'Paid', timestamp: new Date() }, ...(o.activityLog && o.activityLog.length ? o.activityLog : [{ status: 'Order Placed', timestamp: o.timestamp || new Date() }])];
             await updateDoc(doc(db, 'onlineOrders', o._id), { status: 'Paid', activityLog: logNow });
-            toast(`${who(o) || 'Order'} marked Paid – €${money2(orderTotal(o))} in`);
+            toast(`${who(o) || 'Order'} marked Paid – ${lekPaid(o) ? `${lekText(lekPaid(o))} (€${money2(orderTotal(o))})` : '€' + money2(orderTotal(o))} in`);
             await ctx.reload();
         } catch (x) { b.disabled = false; toast(`Couldn't save: ${x.message}`, { bad: true }); }
     });
@@ -198,7 +204,9 @@ function receiptBox(o, m) {
 // buyer came from and the note they wrote at checkout.
 function websiteBox(o) {
     if (!o.wooOrderId && o.importedFrom !== 'website') return '';
-    const facts = [`Order #${esc(o.wooNumber || o.wooOrderId)}`, o.paymentMethod ? esc(o.paymentMethod) : '', o.webVia ? `came via ${esc(o.webVia)}` : '',
+    const facts = [`Order #${esc(o.wooNumber || o.wooOrderId)}`, o.paymentMethod ? esc(o.paymentMethod) : '',
+        lekPaid(o) ? `priced in Lek: the customer pays ${lekText(lekPaid(o))}${Number(o.lekRate) > 0 ? ` (1 € = ${esc(String(o.lekRate))} L)` : ''}` : '',
+        o.webVia ? `came via ${esc(o.webVia)}` : '',
         o.importedBy === 'webhook' ? 'arrived by itself' : o.importedFrom === 'website' ? 'brought in by the morning sync' : 'typed in here, linked to the website order'].filter(Boolean);
     return `<section><h3>From danfosal.com</h3><p style="margin:0">${facts.join(' · ')}</p>
         ${o.note ? `<p style="margin:6px 0 0;white-space:pre-wrap"><span class="muted">Customer’s note:</span> ${esc(o.note)}</p>` : ''}</section>`;
@@ -241,8 +249,9 @@ export function orderDetail(ctx, o) {
         sub: `${esc(sourceOf(o))} · ${isNaN(orderTime(o)) ? '' : esc(dateTime(orderTime(o)))}`,
         body: `
             <div class="kv">
+                ${lekPaid(o) ? `<div><small>Customer pays</small><b>${lekText(lekPaid(o))}</b></div>` : ''}
                 <div><small>Total</small><b>€${money2(orderTotal(o))}</b></div>
-                <div><small>Shipping</small><b>${Number(o.shippingFee) ? '€' + money2(o.shippingFee) : '–'}</b></div>
+                <div><small>Shipping</small><b>${Number(o.shippingFee) ? '€' + money2(o.shippingFee) + (Number(o.lekShipping) > 0 ? ' · ' + lekText(o.lekShipping) : '') : '–'}</b></div>
                 <div><small>Stock</small><b>${o.stockDeducted ? '<span class="chip ok">taken</span>' : '<span class="chip">not taken</span>'}</b></div>
             </div>
             <label class="fld">Status<select id="od-status">${ORDER_STATUSES.map(s => `<option${s === status ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>
@@ -254,7 +263,7 @@ export function orderDetail(ctx, o) {
             ${receiptBox(o, ctx.model)}
             ${o.instagramId ? `<section id="od-chat"><h3>From the Instagram chat</h3><p class="empty">Reading the chat…</p></section>` : ''}
             <section><h3>Items</h3><div class="lines">${(o.items || []).map(i => { const p = productFor(products, i); return `
-                <div class="line"><div><b>${Number(i.quantity) > 1 ? int(i.quantity) + ' × ' : ''}${esc(i.name)}</b><span>${p ? `${int(Number(p.stock) || 0)} in stock` : 'not in the catalogue'}${realSerial(i.serialNumber) ? ' · S/N ' + esc(realSerial(i.serialNumber)) : ''}</span></div><span class="n">€${money2((Number(i.price) || 0) * (Number(i.quantity) || 1))}</span></div>`; }).join('') || '<p class="empty">No items recorded.</p>'}</div></section>
+                <div class="line"><div><b>${Number(i.quantity) > 1 ? int(i.quantity) + ' × ' : ''}${esc(i.name)}</b><span>${p ? `${int(Number(p.stock) || 0)} in stock` : 'not in the catalogue'}${realSerial(i.serialNumber) ? ' · S/N ' + esc(realSerial(i.serialNumber)) : ''}</span></div><span class="n">${Number(i.priceLek) > 0 ? `<b>${lekText(Number(i.priceLek) * (Number(i.quantity) || 1))}</b> <span class="muted">€${money2((Number(i.price) || 0) * (Number(i.quantity) || 1))}</span>` : '€' + money2((Number(i.price) || 0) * (Number(i.quantity) || 1))}</span></div>`; }).join('') || '<p class="empty">No items recorded.</p>'}</div></section>
             ${log.length ? `<section><h3>History</h3><div class="lines">${log.map(x => `<div class="line"><div><b>${esc(x.status)}</b><span>${isNaN(toMs(x.timestamp)) ? '' : esc(dateTime(toMs(x.timestamp)))}</span></div></div>`).join('')}</div></section>` : ''}`,
         foot: `<button class="btn primary" type="button" id="od-save">${icon('check')}Save status</button>
             ${!o.stockDeducted && !CLOSED.has(status) && (o.items || []).length ? `<button class="btn" type="button" id="od-take">${icon('inventory_2')}Take from stock</button>` : ''}

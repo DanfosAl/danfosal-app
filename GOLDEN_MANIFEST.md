@@ -978,7 +978,8 @@ arrive as Ordered, show all details, a Today alert.
   marked Shipped to see the courier panel); cancelled on the website -> "Cancelled by website" in Danfosal
   within seconds, stock back (0 / 3); the WooCommerce order trashed, the Danfosal order deleted, nothing
   listed by the sync after. Also: Danfosal product "Karcher RM 760 OA, Tapete, 1KG" renamed "…, 0.8KG"
-  (Kärcher's pack 6.295-849.0 is 0.8 kg; no receipt names on it). The app screens need the next release.
+  (Kärcher's pack 6.295-849.0 is 0.8 kg; no receipt names on it). Released as Danfosal 1.4.16 the same
+  day (GitHub release, Hosting, shop PC installed, HQ refreshed).
   Record: `E:\AI Commerce\content\lek-on-web-orders-2026-12-03.json`.
 
 ---

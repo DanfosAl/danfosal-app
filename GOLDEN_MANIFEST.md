@@ -1347,6 +1347,37 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   Lekë in cart, checkout review, side cart and header, no € anywhere (test cart emptied, no order placed);
   the order side (thank-you, emails, admin row) tested offline with made-up orders (12 checks). WooCommerce
   and Danfosal still hold the order in euros (SC 3 = €206).
+- **Accessories category + "Blihen shpesh bashkë" boxes, 3 Dec 2026 (owner: "a new category for accessories
+  ... people bought together when you open a steam cleaner"; chose Aksesorë › Për Pastruese me Avull with the
+  sets moved there, the box unticked, and "all the solutions you can relate to products"):** new product
+  categories 145 **Aksesorë** › 146 **Për Pastruese me Avull** (17741 floor cloth set + 17739 hand nozzle
+  cover set moved out of Shtëpiake › Pastruese me Avull), added under Produktet in the main (67) and mobile
+  (68) menus and to the "Kategoritë" menu (62). WoodMart 8.6.8's own "Frequently bought together" (bundles =
+  post type `woodmart_woo_fbt`, meta `_woodmart_fbt_products` [{id, discount}], `_woodmart_show_checkbox` 1,
+  `_woodmart_default_checkbox_state` uncheck, `_woodmart_hide_out_of_stock_product` 1; a machine points at
+  its bundle with product meta `woodmart_fbt_bundles_id`; drawn on `woodmart_after_product_tabs`). 9 bundles,
+  no discount, on 31 machines - fits from kaercher.com's "compatible machines" lists where Kärcher lists the
+  model, otherwise by type where our own product text says it suits that machine:
+  17754 floor cloths + hand nozzle covers -> SC 2/3/4/5 EasyFix; 17756 hand nozzle covers -> SG 4/2;
+  17757 RM 519 -> SE 4, SE 3-18; 17758 RM 760 -> Puzzi 8/1, Puzzi 10/1, Star Combo 10/1 CC, Star 60 CCM
+  (spray extractors, by type); 17759 RM 610, RM 619, RM 613, RM 623 -> K 2 Classic, K 4 Universal (tank),
+  K 5 Basic (hose); 17760 RM 610, RM 613 -> K 7 Power Home (Plug 'n' Clean: 1 l bottles only); 17761
+  CA 50 C, RM 69, RM 776, Rulopak Floor Pro -> scrubber-dryers BD 35/15, BD 50/50, BD 50/70, Star SC 5100 B,
+  SC 4500 B, D8, Blancus Tiger 40, Ride On 85; 17762 Rulopak Car Shampoo 5L -> the 5 HD washers; 17763
+  Rulopak Pro Glass 5L -> WV 2 Plus, WV 6 Plus, WVP 10. Not linked: CA 30 C (mopping, no machine), the other
+  Rulopak products, single-disc machines (BDS 43/150, Star C 43), vacuums and FC (nothing on the web fits).
+  An out-of-stock machine hides its box and an out-of-stock item drops out, both by themselves (now: 12
+  machines without a box, RM 69 and Floor Pro hidden). **danfos-lek-price 1.2.1** (1.2.0 the same minus the
+  cart label): the box's total follows the cart rule - in Lek once a Lek product is counted (Lek exact, the
+  rest at the rate to 100 L), else euros; each product keeps its own price; done by noting the products drawn
+  between priority 9 and 11 of `woodmart_after_product_tabs` (and in the `woodmart_update_frequently_bought_price`
+  AJAX) and replacing `wc_price` only when called from WoodMart's `get_subtotal_bundle_price`. Albanian for
+  the theme's untranslated words: "Blihen shpesh bashkë", "Për %s produkt(e)", "Shtoje në shportë", and
+  "Blerë bashkë" for the "Bundled product" label in the cart/order. Tested offline (17 checks + the 1.1.0
+  suites) and live: SC 3 box 18.500 -> 21.300 -> 24.100 Lekë as the sets are ticked; the box's button put the
+  3 items in the cart at 24.100 Lekë, no € (cart emptied after); Star 60 CCM 750 € + RM 760 -> 70.100 Lekë;
+  K/BD/HD boxes stay in euros; phone width: cards slide, no sideways scroll; all 31 pages checked as a
+  visitor after Purge All. Record: `E:\AI Commerce\content\accessories-bought-together-2026-12-03.json`.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

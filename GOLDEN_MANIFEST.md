@@ -1489,6 +1489,41 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   picture, 1200x630, with alt text; no puzzi-flash-sale left on the home page. Facebook keeps its own copy of
   a link's picture for a while: Sharing Debugger "Scrape Again" refreshes it. Record:
   `E:\AI Commerce\content\share-image-2026-12-03.json`.
+- **Articles: "Këshilla" page, aligned cards, article data, 3 Dec 2026 (owner: the home page should keep 3 articles,
+  newest only, aligned, with a button / page for more articles, "more articles help me with seo and aio", "fix the
+  seo and aio if needed").** Audit: Search Console 90 days - the 14 articles had ~1,200 of the site's 4,180
+  Google impressions (29%) but 16 of 317 clicks; Google's generative AI report (Search Console › Performance ›
+  Generative AI) 808 impressions / 55 clicks for the site, ~150 impressions on articles (gëlqere 40, avull 28,
+  rërë 21). Problems: after the home redesign only the 3 newest were linked anywhere (no posts page, no menu
+  link, articles were dead ends - WoodMart related posts need tags, none set); home cards uneven (title 2 vs 3
+  lines); no article structured data (TSF free gives WebPage only); FAQ sections not marked up; 8 articles
+  without product links. Already fine: AI crawlers (GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot) get 200,
+  every article in the sitemap, old theme demo URLs 404/noindex/301. Owner chose: page "Këshilla" at
+  /keshilla/; same-height cards with the button in line; "Lexoni edhe", article + Q&A data, product links in 8
+  articles; better Google titles for 4 articles (date line and Bing not chosen). Built: plugin
+  **danfos-keshilla** ("Danfos – këshilla" 1.0.2, `E:\AI Commerce\plugins\danfos-keshilla`, zips in releases):
+  same-height WoodMart cards (CSS on .wd-blog-holder .blog-design-masonry, "Lexo më shumë" at the bottom);
+  [danfos_keshilla_btn] "Lexo më shumë artikuj" -> posts page; H1 + intro on the posts page and category
+  pages through woodmart_after_header (padding clears the floating header: 150 px computers, 120 tablets,
+  115 phones); "Lexoni edhe" after every article (3: same category first, then newest; phone: compact rows)
+  + "Të gjithë artikujt"; JSON-LD BlogPosting on every article (headline, image, dates, author/publisher
+  Danfos Albania with logo, sq, section, word count) and FAQPage from the h3 questions under the
+  "Pyetje të shpeshta" h2 (none if fewer than 2). Page 17808 "Këshilla" = WordPress posts page, 12 per page
+  (was 10) with pagination /keshilla/page/2/; WoodMart blog archive design "Mask on image" -> "Grid"
+  (masonry), so the Këshilla page and category pages use the home cards. Menu item "Këshilla" (17813 main,
+  17814 mobile) between Shërbimet and Rreth nesh (Rreth nesh / Kontakti moved to 40 / 41). Home: shortcode
+  widget 62700cb under the blog block (margin -14 / 56). 8 articles (17264, 17267, 17270, 17275, 17278,
+  17283, 17287, 17596): first mention of SC2 / SC3 / SE4 linked to the product, "pastrimit me avull" and
+  "fshesë për xhama" to their categories, plus a "Produkte të lidhura me këtë temë" list (same markup as the
+  newer articles; only products in stock or on order); copies in `E:\AI Commerce\content\originals-2026-12-03`
+  and WordPress revisions. The SEO Framework titles/descriptions for 17267 (steam: "Pastrues me avull: ...",
+  searches "pastrues me avull" 37), 17283, 17325, 17319 and the Këshilla page. LiteSpeed Purge All + Purge
+  Front Page (menus and theme settings don't purge by themselves). Checked as a visitor: menu item on every
+  page; home 3 newest, cards 436 px each, button to /keshilla/; Këshilla 12 + 2 cards, H1; all 14 articles
+  valid JSON-LD, 7 with 4-6 questions, "Lexoni edhe" and products on all; no sideways scroll on a phone;
+  Google Rich Results Test: Article valid (FAQ isn't shown as a rich result for shops since 2023 - the data is
+  for AI answers). New articles appear on the home page and Këshilla by themselves (LiteSpeed purges front
+  page, home and archives on publish). Record: `E:\AI Commerce\content\keshilla-2026-12-03.json`.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

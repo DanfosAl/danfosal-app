@@ -946,6 +946,13 @@ arrive as Ordered, show all details, a Today alert.
   nothing, the cancellation set Cancelled, then it was deleted. WooCommerce -> function: a hidden
   meta `_danfos_webhook_check` on #17331 made WooCommerce deliver "Order updated" 4 s later, signature
   accepted, skipped as old. Tests: 94 app, 100 AI Commerce.
+- **3 Dec 2026 (owner: "do what you think is best"):** the public function's two old order-writing routes
+  are gone - `POST /api/new-lead` (now 404) and the Instagram "/." message on `POST /webhook` (now 200,
+  writes nothing); both wrote `onlineOrders` with no check of the sender and had never created an order.
+  Instagram orders come from the Python bot. Retested: /website-order ping 200, bad signature 401, old
+  order skipped. Tidied: the unused Secret Manager secret `WOO_WEBHOOK_SECRET` destroyed; the test meta
+  `_danfos_webhook_check` removed from #17331 (status/total unchanged). Released as Danfosal 1.4.15 the
+  same morning (the app screens above).
 
 ---
 
@@ -1308,6 +1315,26 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   javësh"). Checked: dry run and real run 0 changes (the 11 hand-set products are all on orders
   7571164237/238); the panel accepts onbackorder for SE 4 without changing it. Record:
   `E:\AI Commerce\content\me-porosi-auto-2026-12-02.json`.
+- **Prices for Kärcher orders 7571164237/238 in Lek, Lek-only on the website, 3 new web products, 3 Dec 2026
+  (owner):** first the 4 website prices the shop had moved were set to the shop prices (NT 22/1 Ap L 250->300,
+  NT 22/1 Ap Te L 290->330, NT 30/1 Me Classic 300->309.82 = €310 on the site, which shows whole euros; SG 4/2
+  999->900). Then, from a numbered list (buying price from the order confirmations - Kärcher's net after the
+  contract discount, e.g. SE 4 €207.03 -10% = €186.33 - current and proposed selling price), the owner set
+  14 products in Lek (checked back in euros at 89.72 first): SC 3 18.500, SC 2 14.500, RM 760 2.800, T 11/1
+  17.500, hand nozzle cover set 2.800, SE 4 30.000, Puzzi 10/1 85.000, WD 6 P S 24.000, RM 519 1.200, Puzzi 8/1
+  69.000, WD 3 10.000, WV6 11.000, SG 4/2 85.000, floor cloth set 2.800 L. Danfosal: `priceCurrency 'ALL'`,
+  `priceLek`, `price` = euros at the day's rate, `priceHistory` entry (so Stock › Prices lists them for
+  EasyPOS). Lines 1, 4, 11 (not on the web) unchanged. Website: the 7 offers (sale prices) on those products
+  removed (an offer would override the Lek price); the sync set whole-euro prices + the Lek line. New plugin
+  **danfos-lek-price 1.0.0** (`E:\AI Commerce\plugins`, zip in releases): products with the `p.danfos-lek` line
+  show only "18.500 Lekë" on product pages and lists (`woocommerce_get_price_html`), the line itself hidden;
+  cart/checkout/emails stay in euros (store currency EUR; checked: SC 3 = €206 in the cart, test item
+  removed). 3 new web products from kaercher.com photos/facts, Albanian texts, SKU = Kärcher code so AI
+  Commerce links them by SKU (90 links): 17737 RM 760 OA iCapsol 0.8 kg (Solucione › Karcher + Tapete dhe
+  Mobilje; Danfosal's name says 1KG, Kärcher's pack is 0.8 kg), 17739 hand nozzle cover set and 17741 universal
+  floor cloth set EasyFix (Shtëpiake › Pastruese me Avull - the site has no accessories category); Me porosi
+  / Në stok from the sync. Also: WordPress timezone UTC -> Europe/Tirane. Record:
+  `E:\AI Commerce\content\prices-lek-2026-12-03.json`.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

@@ -1468,13 +1468,27 @@ together (no WordPress add-on); the status changes right after a delivery is boo
   visitor: 6,361 px on a computer (was 8,943), 8,638 on a phone (was 13,515), no sideways scroll, every block
   present, no Koha / "Çdo ditë" / karcher-ks.local. Lessons: Elementor caches each element's output - after a
   REST change to _elementor_data, open the page in Elementor and save; wd_* nested element creation through
-  $e needs one create per element. Open: the home page's share image (og:image) is still the Puzzi flash-sale
-  photo (SEO setting). Record: `E:\AI Commerce\content\home-redesign-2026-12-03.json`.
+  $e needs one create per element. The home page's share image (og:image), still the Puzzi flash-sale photo
+  that day, was replaced the same evening (see "Share picture" below). Record: `E:\AI Commerce\content\home-redesign-2026-12-03.json`.
   Same evening (owner: "change this part ... as it was to show only offers"): the "Produktet tona" tabs block
   was replaced by the original "Produkte me Ofertë" block from the backup page (WoodMart carousel, sale
   products, out of stock hidden, autoplay), keeping only the 60 px gap; saved in Elementor, LiteSpeed purged;
   live as a visitor: carousel back, no tabs, all other new blocks unchanged, 6,053 px on a computer.
   [danfos_tabs] stays in the plugin, unused.
+- **Share picture, 3 Dec 2026 (owner: "yes change the share picture"; links to danfosal.com on Facebook,
+  WhatsApp and Instagram still showed the ended Puzzi 8/1 flash sale):** new 1200x630 picture
+  **danfos-albania-share.jpg** (media **17806**, 100 KB): yellow slanted panel with the Danfos logo, "Pajisje
+  pastrimi / Kärcher dhe Star", "Për shtëpinë dhe biznesin", "Servis dhe garanci në Tiranë" and a black
+  danfosal.com box; on the white side the Kärcher BD 35/15 (business) and K 5 Basic (home) from the shop's own
+  product photos, League Spartan like the site; made with System.Drawing (scratchpad script, not kept; copy of
+  the picture: `E:\AI Commerce\content\share-image-2026-12-03.jpg`). The SEO
+  Framework: home page social image and the site-wide default social image both -> 17806, so every page
+  without its own picture (shop, categories, home) shares it; product pages keep their product photo. LiteSpeed
+  "Purge All" did not drop the cached home page - "Purge Front Page" (Toolbox) did. Checked as a visitor:
+  home (computer, phone, Facebook's crawler), shop and Aksesorë show og:image + twitter:image = the new
+  picture, 1200x630, with alt text; no puzzi-flash-sale left on the home page. Facebook keeps its own copy of
+  a link's picture for a while: Sharing Debugger "Scrape Again" refreshes it. Record:
+  `E:\AI Commerce\content\share-image-2026-12-03.json`.
 
 #### **89. SERVICE › FIND THE SALE: WHO BOUGHT THE MACHINE THAT CAME BACK** — ✅ **LIVE (November 30, 2026, version 1.4.14: GitHub release v1.4.14, Hosting, shop PC installed, HQ refreshed)**
 

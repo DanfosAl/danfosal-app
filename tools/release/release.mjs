@@ -164,7 +164,8 @@ if (!opt['skip-deploy']) {
     catch (e) { say(`Hosting deploy failed (${e.message}). Sign in with \`npx firebase login\`, then run \`npx firebase deploy --only hosting\` in resources\\app.`); }
 }
 run('git', ['add', 'resources/app/www/app-version.json'], { cwd: ROOT });
-if (run('git', ['status', '--porcelain'], { cwd: ROOT, quiet: true }).trim()) {
+// Only what was just added: another file edited while the release ran is not this commit's business.
+if (run('git', ['diff', '--cached', '--name-only'], { cwd: ROOT, quiet: true }).trim()) {
     run('git', ['commit', '-q', '-m', `release: Danfosal App ${next} - phone manifest\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`], { cwd: ROOT });
     run('git', ['push', '-q', 'origin', 'HEAD'], { cwd: ROOT });
 }

@@ -920,7 +920,7 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
-#### **92. MACHINE LEASES: DAILY RENTAL WITH A PRINTED A4 AGREEMENT, IN DANFOSAL AND DANFOS GARANCI** — 🟡 **BUILT AND TESTED LOCALLY (December 3, 2026); not released yet (Danfosal 1.4.17 + Hosting, Garanci 1.2.0 wait for the owner's OK)**
+#### **92. MACHINE LEASES: DAILY RENTAL WITH A PRINTED A4 AGREEMENT, IN DANFOSAL AND DANFOS GARANCI** — ✅ **RELEASED (December 4, 2026: Danfosal App 1.4.17 on GitHub, Hosting and this PC; Danfos Garanci 1.2.0 built, the owner installs it)**
 
 The owner asked (3 Dec 2026) for a lease agreement for renting machines by the day: pick the machine,
 serial, condition, prepayment, a deposit that comes back, days, accessories; the Danfos logo on top;
@@ -957,8 +957,17 @@ early = unused full days refunded; ID photos deleted 6 months after settling; si
   return 1 day 3 h late with a missing accessory and cleaning (6 days charged, 120 kept from the 150 deposit,
   30 back), closing, ID photos due 6 months later, the 6-month clean-up of an old lease's ID photo (machine
   photo kept), fleet status. The agreement rendered to PDF: 5 pages for a person, 6 for a company.
-- Not done: real data was not touched; release (Danfosal desktop + phone + Hosting with `release.mjs`, Garanci
-  build + install by hand) waits for the owner. A lawyer's read of the agreement is still advised.
+  That flow is kept as `resources/app/tests/lease-flow/lease-flow.cjs` (+ `fixture.js`; never contacts
+  Firebase): `.\node_modules\.bin\electron tests\lease-flow\lease-flow.cjs` in resources\app runs both apps
+  (or add `danfosal` / `garanci`), screenshots in %TEMP%\danfosal-lease-flow. Run it after any lease change.
+- **Released 4 Dec 2026**: Danfosal App 1.4.17 with `release.mjs` (GitHub release v1.4.17, Hosting - so
+  danfosal-app.web.app/lease-agreement.html, which Garanci and the phone print from, is live - and this PC;
+  screens only, phones keep their APK). The script stopped at its last commit because GOLDEN_MANIFEST.md was
+  edited while it ran (it checked the whole working tree); the PC install and Danfos HQ refresh were done by
+  hand, and the check now looks only at the staged phone manifest. Danfos Garanci 1.2.0:
+  `WarrantyApp\dist\Danfos Garanci Setup 1.2.0.exe`, package check passed; the owner installs it.
+- Still to do: the owner adds the rental machines and who signs for Danfos (Leases › Fleet); no real lease
+  data yet. A lawyer's read of the agreement is still advised.
 
 #### **91. SELL › ONLINE ORDERS: WEBSITE ORDERS ARRIVE BY THEMSELVES, EVERY DETAIL FILLED IN** — ✅ **LIVE (December 2, 2026: cloud function, WooCommerce webhooks, morning sync and AI Commerce 4.12.2 live; the app screens below ship with the next app release)**
 

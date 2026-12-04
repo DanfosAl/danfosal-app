@@ -1,11 +1,11 @@
 {
-  "version": "1.4.16",
-  "date": "2026-12-03",
-  "notes": "Website orders show what the customer pays in Lek: Customer pays in the order, Lek in the orders list, Cash with the courier and the Today alert.",
+  "version": "1.4.17",
+  "date": "2026-12-04",
+  "notes": "Service › Leases: daily machine rental with a printed A4 agreement",
   "minNative": "1.4.2",
-  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.16/Danfosal-App-1.4.16.apk",
-  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.16/danfosal-www-1.4.16.zip",
-  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.16/Danfosal-App-Setup-1.4.16.exe",
-  "bundleSha256": "5c2b57d594debb3c39ccfe391fdf05bf74060b2fd141f56c20ac450fa89df8b4",
-  "bundleBytes": 442458
+  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.17/Danfosal-App-1.4.17.apk",
+  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.17/danfosal-www-1.4.17.zip",
+  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.17/Danfosal-App-Setup-1.4.17.exe",
+  "bundleSha256": "ea57b587dea4cbaac7b4fb7164172849cc19548af8e02953e213b8cb85f64c8d",
+  "bundleBytes": 504600
 }

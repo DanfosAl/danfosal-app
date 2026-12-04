@@ -36,6 +36,13 @@ function createWindow() {
   });
 
   mainWindow.loadFile('www/index.html');
+
+  // The lease agreement (Service › Leases › Print agreement) opens in a window of its own; it gets
+  // the same preload so its "Ruaj PDF" button can save the PDF. Every other window opens as before.
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => /\/lease-agreement\.html(\?|$)/.test(url)
+    ? { action: 'allow', overrideBrowserWindowOptions: { width: 1000, height: 900, autoHideMenuBar: true, icon: path.join(__dirname, 'www/assets/danfosal-logo.png'),
+        webPreferences: { nodeIntegration: false, contextIsolation: true, preload: path.join(__dirname, 'preload.js') } } }
+    : { action: 'allow' });
 }
 
 // Updates (Finding #78): the installed app updates itself from GitHub Releases (DanfosAl/danfosal-app,
@@ -79,7 +86,8 @@ ipcMain.handle('check-for-updates', async () => {
 
 // Save the current page as a PDF (Insights > Export PDF, Stock > Prices > EasyPOS price list). The
 // page lays itself out for print with @media print, so what is saved is exactly what the owner
-// sees, minus the navigation. options: { landscape (default true), folder (a subfolder name) }.
+// sees, minus the navigation. options: { landscape (default true), folder (a subfolder name),
+// cssPage (use the page's own @page size, margins and footer) }.
 // PDFs go to E:\Danfos Papers\Reports when that exists: Windows' Documents is redirected into
 // OneDrive on the shop PC, and the owner keeps papers off OneDrive.
 const PAPERS_REPORTS = 'E:\\Danfos Papers\\Reports';
@@ -96,7 +104,10 @@ ipcMain.handle('save-page-pdf', async (event, suggestedName, options = {}) => {
     filters: [{ name: 'PDF', extensions: ['pdf'] }]
   });
   if (canceled || !filePath) return { saved: false };
-  const pdf = await event.sender.printToPDF({ printBackground: true, landscape: !(options && options.landscape === false), pageSize: 'A4', margins: { marginType: 'custom', top: 0.4, bottom: 0.4, left: 0.4, right: 0.4 } });
+  // cssPage: the page sets its own A4 margins and footer (@page) - the lease agreement's page numbers.
+  const pdf = await event.sender.printToPDF(options && options.cssPage
+    ? { printBackground: true, preferCSSPageSize: true, margins: { marginType: 'default' } }
+    : { printBackground: true, landscape: !(options && options.landscape === false), pageSize: 'A4', margins: { marginType: 'custom', top: 0.4, bottom: 0.4, left: 0.4, right: 0.4 } });
   fs.writeFileSync(filePath, pdf);
   shell.openPath(filePath);
   return { saved: true, filePath };

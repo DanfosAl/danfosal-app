@@ -1,8 +1,19 @@
 #  CHANGELOG - Danfosal App
 
 **Project:** Danfosal Business Intelligence App  
-**Version:** 1.4.14  
-**Last Updated:** November 30, 2026
+**Version:** 1.4.17  
+**Last Updated:** December 4, 2026
+
+---
+
+## [Released] - 2026-12-04 - Service › Leases: daily machine rental with a printed A4 agreement (version 1.4.17)
+
+Full details are in GOLDEN_MANIFEST.md, Finding #92. The same screens are in Danfos Garanci 1.2.0 (Qiraja).
+
+### Added
+- Service › Leases: rental machines (fleet list with serial number, daily price, deposit, replacement value, accessories); a lease for a private person or a company (NIPT, with the signer's own name, personal number and ID, and the signer as personal guarantor); machine, condition, accessories, days, rent paid now and a deposit that goes back on return; ID card and machine photos, taken with the phone's camera on the phone app
+- The agreement in Albanian on A4 with the Danfos logo: parties, machine, period and money (amounts also in words), 17 articles under the Civil Code, signatures and initials on every page, separate approval of the heavy clauses, the guarantor's declaration for companies, the handover and return protocols with photos. Printed from the app; on the PC also saved as a PDF in Danfos Papers\Reports\Leases
+- Hand over, one more day, payments, machine returned (late days counted per started day after 1 h grace, unused full days refunded, missing accessories, damage, cleaning), settle with the deposit, and the signed pages photographed back into the lease. ID photos are deleted by themselves 6 months after a lease is settled (kept while it is disputed)
 
 ---
 

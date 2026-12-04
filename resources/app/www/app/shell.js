@@ -30,7 +30,8 @@ export const NAV = [
     { id: 'service', label: 'Service', icon: 'build', href: 'service.html', pages: [
         ['Repairs', 'service.html#tickets', 'build'],
         ['Warranty cards', 'service.html#warranties', 'verified'],
-        ['Find the sale', 'service.html#find', 'manage_search']] },
+        ['Find the sale', 'service.html#find', 'manage_search'],
+        ['Leases', 'service.html#leases', 'handshake']] },
     { id: 'money', label: 'Money', icon: 'account_balance_wallet', href: 'money.html', pages: [
         ['Owed to you', 'money.html#owed', 'account_balance_wallet'],
         ['You owe', 'money.html#owe', 'local_shipping'],

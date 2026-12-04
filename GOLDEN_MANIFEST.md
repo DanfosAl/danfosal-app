@@ -419,6 +419,29 @@ record booked from Purchases (`products.batches[]`) also carries `invoiceCost, e
 customs` beside its landed `cost`.
 A cost that stops gets `toMonth` rather than being deleted, so past months keep counting it.
 
+#### `leaseFleet` (machines kept for renting; Finding #92)
+```
+name, code, productId?, serialNumber
+dailyPrice, deposit, replacementValue     euro; replacementValue = what is paid if the machine is lost
+accessories[]    {name, qty, value}       value = what a missing one is charged at
+hourMeter        bool;  status 'available' | 'service' | 'retired';  notes
+```
+#### `leases` (one agreement; `leases/{id}/photos` {kind 'id'|'out'|'return'|'signed', name, dataUrl, createdAt})
+```
+leaseNo          QRA-YYYY-NNNN (counters/leaseNo, shared by both apps)
+status           'draft' | 'active' | 'returned' (back, not settled) | 'closed' | 'cancelled';  disputed
+customerType     'person' | 'company';  company {name, nipt, address, phone, email}
+person           {firstName, lastName, fatherName, personalNo, idType 'id'|'passport', idNumber, idExpiry,
+                  birthDate, address, city, phone, email, role}  - for a company: the signer and guarantor
+machine          {fleetId, name, code, serialNumber, replacementValue, hourMeter};  accessories[] {name, qty, value}
+conditionOut     {grade, hourMeter, notes, tested, instructed, manual}
+startAt, days, extensions[] {at, days, note}, endAt, dailyPrice, deposit, plan {prepaid, methods, receipt} (drafts)
+payments[]       {kind 'rent'|'deposit'|'charge'|'rentRefund'|'depositRefund', amount, method, receipt, note, at, app}
+return           {at, hourMeter, grade, notes, missingItems[], damage, cleaning, other, ...the settlement:
+                  chargedDays, extraDays, unusedDays, rentDue, charges, fromDeposit, depositRefund, rentRefund, stillOwed}
+settledAt, idPhotosDeleteAfter (settled + 6 months), idPhotosDeletedAt, timeline[] {at, text, app}, createdIn
+```
+
 **Data philosophy** (unchanged, and still right for this app): denormalisation is deliberate, there
 are no foreign keys, and small rounding differences are acceptable - this is the shop's own record,
 not the fiscal one, which lives in EasyPOS.
@@ -896,6 +919,46 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 **Note:** `easypos-ocr-bridge.js` is a separate pipeline and genuinely needs OCR, because the print-capture service hands it PNG images of printed receipts. Its own matcher already carries the equivalent digit guard (Finding #21).
 
 ---
+
+#### **92. MACHINE LEASES: DAILY RENTAL WITH A PRINTED A4 AGREEMENT, IN DANFOSAL AND DANFOS GARANCI** — 🟡 **BUILT AND TESTED LOCALLY (December 3, 2026); not released yet (Danfosal 1.4.17 + Hosting, Garanci 1.2.0 wait for the owner's OK)**
+
+The owner asked (3 Dec 2026) for a lease agreement for renting machines by the day: pick the machine,
+serial, condition, prepayment, a deposit that comes back, days, accessories; the Danfos logo on top;
+"as bulletproof as possible" under Albanian law; photos of the ID card and of the machine (phone camera);
+a NIPT for companies but always the signing person's name and personal number; a printable PDF to sign.
+Owner's decisions: a list of rental machines; late = every started day at the daily price; a company's
+signer also guarantees personally (surety); **euro**; a day = 24 h from handover with 1 h grace; back
+early = unused full days refunded; ID photos deleted 6 months after settling; signed on paper.
+
+- **Code** (one copy, used by both apps): `resources/app/www/app/lease/lease-core.js` (rules: day count,
+  settlement, NIPT / personal number check, Albanian amounts in words, photo compression),
+  `lease-store.js` (Firestore), `lease-ui.js` (all screens, `lang` en/sq, own `lz-` styles that take the
+  host app's colours). Copied to `WarrantyApp/www/js/lease/`; `tests/lease.test.mjs` (17 tests) fails while
+  the copies differ. Danfosal: Service › **Leases** (`service.html#leases`, menu entry). Garanci: **Qiraja**
+  (`qira.html`, `js/qira.js`, menu entry).
+- **Agreement**: `www/lease-agreement.html?id=` + `app/lease/lease-print.js`, Albanian, A4 with the Danfos
+  logo (`assets/danfos-logo.jpg`, from danfosal.com), footer "Kontratë qiraje QRA-… · Faqe X nga Y · Sigla"
+  on every page (CSS @page margin boxes). Parties (person, or company + representative), Table 1 machine
+  (serial, condition, accessories, value if lost), Table 2 period and money (amounts in words), 17
+  articles citing the Civil Code (lease 801-821, delay 450 / 482, set-off 514-516, surety 585-590,
+  express termination 702), Law 124/2024 on personal data, Tirana first-instance court without limiting
+  consumer rights; main signatures; the onerous clauses approved separately (art. 686); the guarantor's
+  declaration for companies; Annex 1 handover protocol with photos; Annex 2 return protocol (filled in after
+  the return, blank lines before); optional copy of the ID. A deposit is "depozitë garancie" - not "kapar"
+  (art. 601-602 would make it forfeit / double) and not insurance. `?demo=person|company|returned` shows
+  made-up data without signing in. Desktop: opens in its own window with "Ruaj PDF" (main.js gives that
+  window the preload; save-page-pdf `cssPage` uses the page's own @page) into `E:\Danfos Papers\Reports\Leases`;
+  phone and Garanci: the hosted page in the browser (print / save as PDF there).
+- **Data**: `leaseFleet`, `leases` (+ `photos` subcollection), `leaseSettings/main` (who signs for Danfos),
+  `counters/leaseNo` -> QRA-YYYY-NNNN (see the data model). No rule change (the owner's account reads all).
+- **Checks**: lease tests 17/17; all 14 main-app test files pass; Garanci models PASS; the whole flow run in
+  Electron against an in-memory Firestore stand-in, in Garanci (Albanian) and Danfosal (English): new lease
+  with ID + machine photos (compressed to ~25-30k characters), numbering, payments at handover, extend,
+  return 1 day 3 h late with a missing accessory and cleaning (6 days charged, 120 kept from the 150 deposit,
+  30 back), closing, ID photos due 6 months later, the 6-month clean-up of an old lease's ID photo (machine
+  photo kept), fleet status. The agreement rendered to PDF: 5 pages for a person, 6 for a company.
+- Not done: real data was not touched; release (Danfosal desktop + phone + Hosting with `release.mjs`, Garanci
+  build + install by hand) waits for the owner. A lawyer's read of the agreement is still advised.
 
 #### **91. SELL › ONLINE ORDERS: WEBSITE ORDERS ARRIVE BY THEMSELVES, EVERY DETAIL FILLED IN** — ✅ **LIVE (December 2, 2026: cloud function, WooCommerce webhooks, morning sync and AI Commerce 4.12.2 live; the app screens below ship with the next app release)**
 

@@ -1,4 +1,5 @@
-// Service workspace: repair tickets, warranty cards, and Find the sale (who bought a machine that came back).
+// Service workspace: repair tickets, warranty cards, Find the sale (who bought a machine that came back)
+// and Leases (machines rented out by the day - lease/lease-ui.js, shared with Danfos Garanci).
 //
 // Tickets are the same serviceTickets records Danfos Garanci and the classic Service page use,
 // with the same status values. Saves follow Garanci's rule (WarrantyApp/www/js/service-model.js):
@@ -6,6 +7,7 @@
 // append to the *current* timeline. Completing a ticket records the repair on the machine's
 // warranty card, once per ticket, exactly as Garanci does.
 import { bootWorkspace } from './workspace.js';
+import { mountLeases } from './lease/lease-ui.js';
 import { warrantyRemoveDialog } from './warrantyreturn.js';
 import { nextCertNo, addMonths, PARTS_MONTHS, LABOUR_MONTHS } from './warranty.js';
 import { db, collection, doc, addDoc, runTransaction, writeBatch, deleteDoc, deleteField, Timestamp, getDocs, query, where } from './firebase.js';
@@ -463,6 +465,27 @@ async function deleteCard(ctx, card) {
     } catch (e) { toast(`Couldn't delete it: ${e.message}`, { bad: true }); }
 }
 
+// ================================================================== leases
+
+// The agreement prints from its own page: a window of its own on this PC (Save PDF there), the
+// browser on the phone (which can't print inside the app).
+function openLeasePrint(id) {
+    const page = `lease-agreement.html?id=${encodeURIComponent(id)}`;
+    if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+        const a = Object.assign(document.createElement('a'), { href: `https://danfosal-app.web.app/${page}`, target: '_blank', rel: 'noopener' });
+        document.body.appendChild(a); a.click(); a.remove();
+        return;
+    }
+    window.open(page, '_blank');
+}
+
+function renderLeases(ctx) {
+    ctx.setSub('Machines rented out by the day: the agreement, deposit, photos and the return');
+    ctx.setActions('');
+    ctx.body.innerHTML = '<div id="lease-root"></div>';
+    mountLeases(ctx.body.querySelector('#lease-root'), { db, lang: 'en', app: 'Danfosal', openPrint: openLeasePrint });
+}
+
 // ================================================================== boot
 
 bootWorkspace({
@@ -470,6 +493,7 @@ bootWorkspace({
     tabs: [
         { id: 'tickets', label: 'Repairs', icon: 'build', render: renderTickets, count: a => a.openTickets.length },
         { id: 'warranties', label: 'Warranty cards', icon: 'verified', render: renderWarranties },
-        { id: 'find', label: 'Find the sale', icon: 'manage_search', render: renderFind }
+        { id: 'find', label: 'Find the sale', icon: 'manage_search', render: renderFind },
+        { id: 'leases', label: 'Leases', icon: 'handshake', render: renderLeases }
     ]
 });

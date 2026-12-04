@@ -1,3 +1,18 @@
+# Danfos Garanci 1.2.0 — 3 December 2026
+
+New page **Qiraja** (machines rented out by the day), the same screens as Danfosal's Service ›
+Leases (`www/js/lease/` is a copy of `resources/app/www/app/lease/`; the main app's
+`tests/lease.test.mjs` fails while the copies differ):
+
+- rental machines with daily price, deposit, value if lost, accessories and hour meter;
+- new lease for a private person or a company (NIPT + the person who signs and guarantees),
+  personal number, ID document, address, phone; a returning customer fills in from the last lease;
+- photos of the ID card and of the machine before handover (camera on a phone, files on a PC);
+- handover, more days, payments, return (late days, unused days, missing accessories, damage,
+  cleaning), settlement from the deposit, disputes; ID photos delete themselves 6 months after
+  settling (never while disputed);
+- "Printo kontratën" opens the A4 agreement in Albanian on danfosal-app.web.app in the browser.
+
 # Danfos Garanci 1.1.0 — 13 September 2026
 
 Implemented the approved dark concept in the installed Electron app: workspace

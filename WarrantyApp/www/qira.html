@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="sq"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Qiraja — Danfos Garanci</title>
+<link rel="icon" href="assets/garanci-logo.svg"><link rel="stylesheet" href="css/tokens/colors.css"><link rel="stylesheet" href="css/tokens/typography.css"><link rel="stylesheet" href="css/tokens/spacing.css"><link rel="stylesheet" href="css/tokens/effects.css"><link rel="stylesheet" href="css/garanci.css"><link rel="stylesheet" href="css/modern.css">
+<style>
+/* The lease screens (js/lease/lease-ui.js) take their colours from the --dg-* tokens; the accent is light here, so its text is dark. */
+#lease-root.lz{--lz-accent-ink:#181223;margin-top:18px}
+.gn-page .qr-status{color:var(--dg-muted);margin:12px 0}
+</style></head><body><div class="gn-page" id="app-root"><div id="header-slot"></div><main class="gn-main">
+<div class="dg-heading"><div><div class="dg-eyebrow">QIRAJA E MAKINERIVE</div><h1 style="margin-top:10px">Makineri me qira ditore.</h1><p>Kontrata, depozita, fotot e dokumentit dhe të makinerisë, kthimi dhe llogaritja.</p></div></div>
+<div id="lease-root"><p class="qr-status">Duke ngarkuar qiratë…</p></div><p id="lease-error" class="mp-alert" role="alert" hidden></p>
+</main></div><script type="module" src="js/qira.js"></script></body></html>

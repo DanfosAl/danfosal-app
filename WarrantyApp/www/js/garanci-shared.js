@@ -91,6 +91,7 @@ const NAV_ITEMS = [
     { key: 'machines', label: 'Makineritë', href: 'machines.html', icon: '▱' },
     { key: 'schedule', label: 'Planifikimi', href: 'schedule.html', icon: '◷' },
     { key: 'analytics', label: 'Analitika', href: 'analytics.html', icon: '↗' },
+    { key: 'qira', label: 'Qiraja', href: 'qira.html', icon: '⇆' },
     { key: 'issue', label: 'Lësho garanci', href: 'issue.html', icon: '＋' },
     { key: 'claim', label: 'Kërkesë e re', href: 'claim.html', icon: '✎' }
 ];

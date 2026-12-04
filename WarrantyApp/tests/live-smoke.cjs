@@ -18,7 +18,7 @@ const exe=installed?path.join(process.env.LOCALAPPDATA,'Programs','Danfos Garanc
    await page.screenshot({path:path.join(out,`${installed?'installed':'live'}-${name}.png`),fullPage:true});checks.push(name);
   }
   assert.deepEqual(errors,[]);assert.deepEqual(blocked,[]);
-  const version=await app.evaluate(({app})=>app.getVersion());assert.equal(version,'1.1.0');
+  const version=await app.evaluate(({app})=>app.getVersion());assert.equal(version,'1.2.0');
   fs.writeFileSync(path.join(out,installed?'installed-results.json':'live-results.json'),JSON.stringify({passed:true,version,pages:checks,databaseWrites:0},null,2));console.log(JSON.stringify({passed:true,version,pages:checks,databaseWrites:0}));
  }finally{await app.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

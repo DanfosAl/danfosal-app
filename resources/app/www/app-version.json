@@ -1,11 +1,11 @@
 {
-  "version": "1.4.17",
+  "version": "1.4.18",
   "date": "2026-12-04",
-  "notes": "Service › Leases: daily machine rental with a printed A4 agreement",
+  "notes": "Scanned delivery papers are read and filed; a part payment against an order counts once across its invoices; Receive sends only what is still open to You owe, due by the invoice's terms",
   "minNative": "1.4.2",
-  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.17/Danfosal-App-1.4.17.apk",
-  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.17/danfosal-www-1.4.17.zip",
-  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.17/Danfosal-App-Setup-1.4.17.exe",
-  "bundleSha256": "ea57b587dea4cbaac7b4fb7164172849cc19548af8e02953e213b8cb85f64c8d",
-  "bundleBytes": 504600
+  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.18/Danfosal-App-1.4.18.apk",
+  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.18/danfosal-www-1.4.18.zip",
+  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.18/Danfosal-App-Setup-1.4.18.exe",
+  "bundleSha256": "57243d15d11e29c34bdcf8b0aa1973ba37bd07990d4fce26d14d586b4b32de88",
+  "bundleBytes": 505515
 }

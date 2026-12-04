@@ -16,7 +16,13 @@ export async function loadOrderLines() {
     return (await getDocs(collection(db, 'toOrder'))).docs.map(d => ({ _id: d.id, ...d.data() }));
 }
 export const outstanding = l => Math.max(0, (Number(l.quantity) || 0) - (Number(l.quantityReceived) || 0));
-export const productForLine = (products, l) => products.find(p => p.name === l.name) || products.find(p => fold(p.name) === fold(l.name)) || null;
+// The product a line is for: the one it was put on the list for, else the same Kärcher material
+// number, else the same name. By name alone, a product renamed after it was ordered ("RM 760 ...
+// 1KG" -> "0.8KG", Dec 2026) was booked into stock while its line stayed waiting.
+const codeOf = c => String(c || '').replace(/[.\-\s]/g, '').toLowerCase();
+export const productForLine = (products, l) => (l.productId && products.find(p => p._id === l.productId))
+    || (codeOf(l.code) && products.find(p => codeOf(p.code) === codeOf(l.code)))
+    || products.find(p => p.name === l.name) || products.find(p => fold(p.name) === fold(l.name)) || null;
 
 // Where a waiting line stands: Kärcher's confirmed date ("was due" once it has passed), a line
 // Kärcher hasn't confirmed yet, or - planned in Stock › Next order - not ordered yet / placed.

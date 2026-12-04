@@ -920,6 +920,18 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
+#### **94. AN ORDER LINE FOUND ITS PRODUCT BY NAME ONLY: A RENAMED PRODUCT WAS BOOKED WHILE ITS LINE KEPT WAITING** — ✅ **FIXED (December 4, 2026; ships with the release after 1.4.18)**
+
+The December Kärcher delivery was booked into stock, but the RM 760 iCapsol line on the order list stayed
+"waiting": the product had been renamed after it was ordered ("1KG" -> "0.8KG", the real pack size),
+and Stock › Order list and Receive delivery matched an order line to its product by name only.
+
+- `orderlist.js` `productForLine` (used by the Order list and by Receive delivery to tick lines off) now
+  takes the product the line was put on the list for (`productId`), else the same Kärcher material number
+  (`code`, ignoring dots, dashes and spaces), else the name as before - the same order Stock › Next order
+  (`nextorder.js`) already used.
+- The one line affected was put right by hand the same day; nothing else changed.
+
 #### **93. A DELIVERY THAT CAME AS PAPER: LAYERED SCANS READ, AN ORDER'S PART PAYMENT COUNTED ONCE** — ✅ **FIXED (December 4, 2026; the app part ships with the release after 1.4.17)**
 
 The November Kärcher delivery (two orders, plus a free warranty part) reached the owner only as paper:

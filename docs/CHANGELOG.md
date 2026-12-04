@@ -6,6 +6,15 @@
 
 ---
 
+## [Unreleased] - 2026-12-04 - An order line follows its product after a rename
+
+Full details are in GOLDEN_MANIFEST.md, Finding #94.
+
+### Fixed
+- Stock › Order list and Receive delivery: an order line is matched to the product it was ordered for (then by Kärcher code, then by name), so a product renamed after ordering no longer leaves its line "waiting" after the delivery is booked
+
+---
+
 ## [Released] - 2026-12-04 - Scanned delivery papers are read; a part payment against an order counts once
 
 Full details are in GOLDEN_MANIFEST.md, Finding #93.

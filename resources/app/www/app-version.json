@@ -1,11 +1,11 @@
 {
-  "version": "1.4.19",
+  "version": "1.4.20",
   "date": "2026-12-04",
-  "notes": "An order line follows its product after a rename",
+  "notes": "Desktop and phone updates install again, and every device reports them",
   "minNative": "1.4.2",
-  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.19/Danfosal-App-1.4.19.apk",
-  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.19/danfosal-www-1.4.19.zip",
-  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.19/Danfosal-App-Setup-1.4.19.exe",
-  "bundleSha256": "886c9e786af67aea0519c27fd3e66dd118b813e85cc97ece58f3e55116cd45ab",
-  "bundleBytes": 505634
+  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.20/Danfosal-App-1.4.20.apk",
+  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.20/danfosal-www-1.4.20.zip",
+  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.20/Danfosal-App-Setup-1.4.20.exe",
+  "bundleSha256": "0ada10a4baae9f1b61dcf6abab618b6eb2242fb2278ad96c66c9290c3a1ce418",
+  "bundleBytes": 507002
 }

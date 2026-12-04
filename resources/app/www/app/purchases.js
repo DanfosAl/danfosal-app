@@ -150,6 +150,15 @@ function orderDrawer(ctx, P, o, onList) {
 
 // ------------------------------------------------------------------ actions
 
+// When an invoice falls due: its date plus the days its terms give ("30 days netto"); else ''.
+export function dueDate(inv) {
+    const m = String(inv.paymentTerms || '').match(/(\d+)\s*days/i);
+    if (!m || !inv.date) return '';
+    const d = new Date(inv.date + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() + Number(m[1]));
+    return d.toISOString().slice(0, 10);
+}
+
 // Hand the invoice to Receive delivery, costed and with its payment settled.
 async function bookInvoice(ctx, inv, o) {
     if (!inv) return;
@@ -163,7 +172,9 @@ async function bookInvoice(ctx, inv, o) {
         reader: `Purchases: order ${o.orderNo}, landed cost`, fileName: inv.file || '',
         items: inv.lines.map(l => ({ code: l.code, name: l.name, quantity: l.qty, unitCost: l.landedUnit, invoiceUnit: l.unitCost,
             extraUnit: l.qty ? Math.round((l.duty + l.fees) / l.qty * 100) / 100 : 0, free: l.free, serials: l.serials })),
-        fromPurchase: { orderNo: o.orderNo, paid: inv.pay.status === 'paid', payNote: inv.pay.note || '', payDate: inv.pay.date || '', customs: inv.customs?.number || '' }
+        fromPurchase: { orderNo: o.orderNo, paid: inv.pay.status === 'paid', payNote: inv.pay.note || '', payDate: inv.pay.date || '', customs: inv.customs?.number || '',
+            // Part paid: only what is still open goes to You owe. Due: the invoice's own terms ("30 days netto").
+            ...(inv.pay.status === 'part' && inv.pay.amount > 0 ? { owe: inv.pay.amount } : {}), due: dueDate(inv) }
     });
     window.location.hash = '#receive';
 }

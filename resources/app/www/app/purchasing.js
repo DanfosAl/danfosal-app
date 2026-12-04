@@ -69,6 +69,30 @@ export function buildPurchasing(allDocs, { products = [], receipts = [], today =
     }
     const paidFor = new Map();                       // number (invoice or order) -> payments naming it
     kPayments.forEach(p => p.refs.forEach(n => { if (!paidFor.has(n)) paidFor.set(n, []); paidFor.get(n).push(p); }));
+    // Each order's invoices (PDFs and the statement's), oldest first: a part payment against the
+    // order is used up by them in that order. Kärcher splits one order into several invoices (Nov
+    // 2026: one part payment against an order invoiced in two parts), so the money can't be counted
+    // again against each invoice.
+    const invoicesOfOrder = new Map();
+    const addInv = (orderNo, no, date, net) => {
+        if (!orderNo) return;
+        const list = invoicesOfOrder.get(orderNo) || [];
+        if (!list.some(x => x.no === no)) list.push({ no, date: date || '', net: Number(net) || 0 });
+        invoicesOfOrder.set(orderNo, list);
+    };
+    invoices.forEach(i => (i.orderNos || []).forEach(o => addInv(o, i.invoiceNo, i.date, i.net)));
+    stmtInvoice.forEach((l, no) => addInv(l.orderNo, no, l.date, l.amount));
+    invoicesOfOrder.forEach(list => list.sort((a, b) => a.date.localeCompare(b.date) || a.no.localeCompare(b.no)));
+    const earlierOnOrders = (no, orderNos) => {
+        const seen = new Set();
+        let sum = 0;
+        orderNos.forEach(o => (invoicesOfOrder.get(o) || []).forEach(x => {
+            if (x.no === no || seen.has(x.no)) return;
+            const me = (invoicesOfOrder.get(o) || []).find(y => y.no === no);
+            if (me && (x.date < me.date || (x.date === me.date && x.no < me.no))) { seen.add(x.no); sum += x.net; }
+        }));
+        return sum;
+    };
 
     function payment(no, orderNos, net, date) {
         const s = stmtInvoice.get(no);
@@ -84,8 +108,15 @@ export function buildPurchasing(allDocs, { products = [], receipts = [], today =
         if (pre.length) {
             // Part payments against the order ("Pagesë pjesëshme ...") leave the rest of the invoice open.
             const paid = r2(pre.reduce((s, p) => s + (Number(p.amount) || 0), 0));
-            if (pre.every(p => orderNos.some(o => (p.partial || []).includes(o))) && paid < net - 0.5)
-                return { status: 'part', how: 'prepaid', date: pre[pre.length - 1].date, payment: pre[pre.length - 1], paid, amount: r2(net - paid), note: `€${paid} paid against the order, €${r2(net - paid)} open` };
+            if (pre.every(p => orderNos.some(o => (p.partial || []).includes(o)))) {
+                // What the order's earlier invoices haven't already used up.
+                const before = r2(earlierOnOrders(no, orderNos)), left = r2(Math.max(0, paid - before));
+                const last = pre[pre.length - 1];
+                if (left <= 0.5) return { status: 'open', how: 'none', amount: net, note: `the €${paid} paid against the order went to its earlier invoices` };
+                if (left < net - 0.5) return { status: 'part', how: 'prepaid', date: last.date, payment: last, paid: left, amount: r2(net - left),
+                    note: before ? `€${left} of the €${paid} paid against the order, €${r2(net - left)} open` : `€${left} paid against the order, €${r2(net - left)} open` };
+                return { status: 'paid', how: 'prepaid', date: last.date, payment: last, note: last.date <= date ? 'prepaid' : 'paid against the order' };
+            }
             return { status: 'paid', how: 'prepaid', date: pre[0].date, payment: pre[0], note: pre[0].date <= date ? 'prepaid' : 'paid against the order' };
         }
         if (s) return { status: 'open', how: 'statement', amount: s.amount, note: `open on Kärcher's statement of ${statement.date}` };

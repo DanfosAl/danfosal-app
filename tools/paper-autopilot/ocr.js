@@ -37,16 +37,24 @@ function toPgm({ width, height, kind, data }) {
 }
 
 // The biggest picture on page 1 (the scanned page itself, not a logo), read as text lines.
+// Some scanners (the customs agency's, Dec 2026) save a page in layers: a faint low-resolution
+// grey picture underneath and the text on top as a sharp black-and-white mask. The mask is drawn
+// with its own operator and is the bigger picture, so it is the one read; its "on" bits are paper.
 export async function ocrFirstPage(path, pdfjs) {
     const pdf = await pdfjs.getDocument({ data: new Uint8Array(await readFile(path)), verbosity: 0, isEvalSupported: false }).promise;
     try {
         const page = await pdf.getPage(1);
         const ops = await page.getOperatorList();
-        const ids = ops.fnArray.map((fn, i) => fn === pdfjs.OPS.paintImageXObject ? ops.argsArray[i][0] : null).filter(Boolean);
+        const get = id => new Promise(res => { try { (id.startsWith('g_') ? page.commonObjs : page.objs).get(id, res); } catch { res(null); } });
         let best = null;
-        for (const id of ids) {
-            const store = id.startsWith('g_') ? page.commonObjs : page.objs;
-            const img = await new Promise(res => { try { store.get(id, res); } catch { res(null); } });
+        for (let i = 0; i < ops.fnArray.length; i++) {
+            const fn = ops.fnArray[i], arg = ops.argsArray[i] && ops.argsArray[i][0];
+            let img = null;
+            if (fn === pdfjs.OPS.paintImageXObject && typeof arg === 'string') img = await get(arg);
+            else if (fn === pdfjs.OPS.paintImageMaskXObject && arg) {
+                const m = typeof arg.data === 'string' ? await get(arg.data) : arg;
+                if (m && m.data && m.data.length === ((m.width + 7) >> 3) * m.height) img = { width: m.width, height: m.height, kind: 1, data: m.data };
+            }
             if (img && img.data && (!best || img.width * img.height > best.width * best.height)) best = img;
         }
         if (!best || best.width * best.height < 200 * 200) return [];

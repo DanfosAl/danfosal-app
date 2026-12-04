@@ -538,8 +538,9 @@ export function classifyScan({ name, lines, pages }) {
     if (party && eInvoice)
         return out('supplier-invoice-scan', 'Supplier invoice (scan)', `Purchase invoices/${year}`, `${date} Supplier invoice ${party} ${name.slice(0, 16)} (scan)`);
     // Export papers: a Turkish export declaration number ("25341300EX00709943"), the customs office,
-    // an origin certificate ("Consignor … ORIGINAL", EUR.1).
-    if (/\d{2}34\d{4}EX\d{6,}|G[UÜ]MR[UÜ]K|Consignor|Ihracat|EUR\.?\s?1\b/i.test(all))
+    // an origin certificate ("Consignor … ORIGINAL", EUR.1), a Croatian export declaration
+    // ("DEKLARACIJA EX", "Izvoznik", "Carinarnica izvoza": Kärcher Zagreb's, sent by the forwarder).
+    if (/\d{2}34\d{4}EX\d{6,}|G[UÜ]MR[UÜ]K|Consignor|Ihracat|EUR\.?\s?1\b|DEKLARACIJA|Carinarnica|\bIzvoznik/i.test(all))
         return out('customs-scan', 'Customs / export papers (scan)', `Customs/${year}`, `${date} Customs papers${party ? ' ' + party : ''} (scan)`);
     if (/certificate of conformity|conformity|typenschild|street sweeper|blancus|makinesi/i.test(all) && !/fatura|invoice/i.test(text))
         return out('product-info', 'Product sheet / certificate (scan)', 'Suppliers/Product info', baseName(name));     // a leaflet keeps its name

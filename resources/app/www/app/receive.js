@@ -189,7 +189,7 @@ async function startReview(ctx, inv) {
     rcv.prepay = false; rcv.pay = 'paid'; rcv.due = '';
     // From Purchases the papers already say whether it's paid: an unpaid invoice goes to You owe,
     // a paid or prepaid one doesn't.
-    if (inv.fromPurchase && !inv.fromPurchase.paid) { rcv.pay = 'later'; rcv.due = new Date().toISOString().slice(0, 10); }
+    if (inv.fromPurchase && !inv.fromPurchase.paid) { rcv.pay = 'later'; rcv.due = inv.fromPurchase.due || new Date().toISOString().slice(0, 10); }
     rcv.lines = inv.items.map(it => {
         const m = matchLine(it, ctx.model.products);
         return { ...it, product: m.product, how: m.how, guess: m.guess, action: m.product ? 'stock' : 'new', newName: it.name, newPrice: 0 };
@@ -250,7 +250,8 @@ function renderReview(ctx) {
     const booked = alreadyBooked(ctx), dup = booked.exact;
     const units = lines.filter(l => l.action !== 'skip').reduce((a, l) => a + l.quantity, 0);
     const total = lines.filter(l => l.action !== 'skip').reduce((a, l) => a + lineCost(l) * l.quantity, 0);
-    const toPay = rcv.prepay && inv.prepayAmount ? inv.prepayAmount : inv.net || total;
+    // From Purchases, a part-paid invoice owes only what is still open.
+    const toPay = inv.fromPurchase && inv.fromPurchase.owe > 0 ? inv.fromPurchase.owe : rcv.prepay && inv.prepayAmount ? inv.prepayAmount : inv.net || total;
     const orderHit = l => { const p = l.action === 'stock' ? l.product : null; if (!p) return null; return rcv.orderLines.find(o => productForLine([p], o)); };
     const problems = [];
     if (!inv.supplier.trim()) problems.push('Enter the supplier.');
@@ -276,7 +277,8 @@ function renderReview(ctx) {
                 <label class="fld">Invoice net total<input value="${inv.net ? '€' + money2(inv.net) : '–'}" disabled></label>
             </div>
             <p class="empty" style="margin:8px 0 0">Read by: ${esc(inv.reader)}${inv.fileName ? ' · ' + esc(inv.fileName) : ''}${diff && !inv.fromPurchase ? ` · <span style="color:var(--warn)">lines add up to €${money2(lines.reduce((a, l) => a + l.unitCost * l.quantity, 0))}, the invoice says €${money2(inv.net)}: check for a missed line</span>` : ''}</p>
-            ${inv.fromPurchase ? `<p style="margin:8px 0 0">${icon('receipt_long')} Order ${esc(inv.fromPurchase.orderNo)} · ${inv.fromPurchase.paid ? `<span class="chip ok">${esc(inv.fromPurchase.payNote || 'paid')}${inv.fromPurchase.payDate ? ' ' + esc(inv.fromPurchase.payDate) : ''}</span> nothing goes to You owe` : '<span class="chip bad">not paid yet</span> it goes to You owe'}
+            ${inv.fromPurchase ? `<p style="margin:8px 0 0">${icon('receipt_long')} Order ${esc(inv.fromPurchase.orderNo)} · ${inv.fromPurchase.paid ? `<span class="chip ok">${esc(inv.fromPurchase.payNote || 'paid')}${inv.fromPurchase.payDate ? ' ' + esc(inv.fromPurchase.payDate) : ''}</span> nothing goes to You owe`
+                : inv.fromPurchase.owe > 0 ? `<span class="chip warn">${esc(inv.fromPurchase.payNote || 'part paid')}</span> the €${money2(inv.fromPurchase.owe)} still open goes to You owe` : '<span class="chip bad">not paid yet</span> it goes to You owe'}
                 · unit costs are <b style="font-weight:500">landed</b>: invoice price${inv.fromPurchase.customs ? ` + customs ${esc(inv.fromPurchase.customs)} (duty and fees; VAT is reclaimed)` : ' (no customs declaration linked yet)'}</p>` : ''}
             ${inv.prepayPct ? `<label class="check" style="margin-top:10px"><input type="checkbox" id="rc-prepay"${rcv.prepay ? ' checked' : ''}><span><b style="font-weight:500">Paid in advance: take the ${inv.prepayPct}% prepayment discount off the costs</b><br><span class="empty" style="padding:0">The invoice offers €${money2(inv.prepayAmount)} instead of €${money2(inv.net)} when paid in advance. Tick it if you paid that way, so each product's cost is what you really paid.</span></span></label>` : ''}
         </section>

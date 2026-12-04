@@ -920,6 +920,39 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
+#### **93. A DELIVERY THAT CAME AS PAPER: LAYERED SCANS READ, AN ORDER'S PART PAYMENT COUNTED ONCE** — ✅ **FIXED (December 4, 2026; the app part ships with the release after 1.4.17)**
+
+The November Kärcher delivery (two orders, plus a free warranty part) reached the owner only as paper:
+the customs agency scanned the invoices and Kärcher's Croatian export declarations. Danfosal showed
+nothing and filed nothing ("Scan: not recognisable"). The owner asked what it had recognised, and to
+get the costs and the customs right.
+
+- **Why the scans were unreadable**: the agency's scanner saves each page in layers, a faint
+  low-resolution grey picture underneath and the text on top as a sharp 1-bit mask
+  (`paintImageMaskXObject`, CCITT). `tools/paper-autopilot/ocr.js` read only `paintImageXObject`, i.e.
+  the near-blank background. It now also takes image masks (their data sits in `page.objs` under the
+  mask's id) and reads the biggest picture: both scans now read cleanly. `classifyScan` also knows a
+  Croatian export declaration (`DEKLARACIJA`, `Carinarnica`, `Izvoznik`) as customs papers. A scan is
+  still never read for figures, only told apart and filed.
+- **The invoices themselves**: typed from the scan into `purchaseDocs` (same shape as
+  `readKarcherInvoice`, `readFrom: 'scan'`, every line and total checked against the invoice and the
+  export declarations' value), so Stock › Purchases links them to their orders and payments. What
+  Kärcher didn't deliver yet stays waiting on the order list by itself.
+- **Part payment against an order invoiced in parts** (`purchasing.js`): a "Pagesë pjesëshme ..."
+  payment naming the order was compared with each invoice on its own, so every invoice smaller than
+  the payment looked paid and the rest never reached You owe. The order's invoices (PDFs and the
+  statement's) now use the money up once, oldest (then lowest number) first: paid, part paid with what
+  is open, or open. `tests/purchasing.test.mjs` (4 tests).
+- **Into Receive** (`purchases.js`, `receive.js`): a part-paid invoice sends only what is open to You
+  owe (it sent the whole invoice), and the due date comes from the invoice's terms ("30 days netto"),
+  not today.
+- **Customs**: the Albanian declaration comes after the agency's draft; until it is in, the delivery is
+  not booked (owner's choice, so customs is in the cost). For the agency, a product list whose weights
+  add up to the papers: Kärcher's net weight per customs code from the export declarations, each
+  invoice's printed gross shared over its lines.
+- Data written: 4 `purchaseDocs` (`dataFixes/karcher-delivery-2026-12-04`). Checks: paper-autopilot
+  tests pass; app tests 118/118.
+
 #### **92. MACHINE LEASES: DAILY RENTAL WITH A PRINTED A4 AGREEMENT, IN DANFOSAL AND DANFOS GARANCI** — ✅ **RELEASED (December 4, 2026: Danfosal App 1.4.17 on GitHub, Hosting and this PC; Danfos Garanci 1.2.0 built, the owner installs it)**
 
 The owner asked (3 Dec 2026) for a lease agreement for renting machines by the day: pick the machine,

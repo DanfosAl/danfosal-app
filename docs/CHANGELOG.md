@@ -6,6 +6,17 @@
 
 ---
 
+## [Released] - 2026-12-04 - Scanned delivery papers are read; a part payment against an order counts once
+
+Full details are in GOLDEN_MANIFEST.md, Finding #93.
+
+### Fixed
+- Check Downloads now / the weekly sweep: scans saved in layers (text as a sharp black-and-white layer over a faint grey picture, as the customs agency's scanner does) were "not recognisable" and stayed in Downloads; they are read and filed now (Kärcher papers, customs and export papers, including Croatian export declarations)
+- Stock › Purchases: a part payment against an order that Kärcher invoiced in two or more parts made every invoice look paid; the payment is now used up once across the order's invoices, oldest first, and what is still open shows on the right invoice and in the Kärcher account
+- Receive delivery from Purchases: a part-paid invoice adds only what is still open to You owe (it added the whole invoice), due on the date the invoice's own terms give ("30 days netto") instead of today
+
+---
+
 ## [Released] - 2026-12-04 - Service › Leases: daily machine rental with a printed A4 agreement (version 1.4.17)
 
 Full details are in GOLDEN_MANIFEST.md, Finding #92. The same screens are in Danfos Garanci 1.2.0 (Qiraja).

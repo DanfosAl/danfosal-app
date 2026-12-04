@@ -951,6 +951,15 @@ The owner (4 Dec 2026): "i dont have the on the air update for the android and d
   electron-builder 24.13.3 adds `publisherName` to `app-update.yml` only when
   `verifyUpdateCodeSignature` isn't false (`getAppUpdatePublishConfiguration`); the web version was
   loaded in the browser: nothing runs there, no errors.
+- **Proven on the devices (4 Dec 2026, evening):** 1.4.20 was installed by hand on the shop PC and the
+  owner's phone (Samsung SM-S931B); the installed `app-update.yml` has no `publisherName`; both reported
+  to `appDevices`. 1.4.21 (no app changes) was then released with `--skip-install`. Shop PC
+  (`update-log.txt`): 20:42:57 downloading 1.4.21, 20:43:04 ready (accepted - the step every earlier
+  version failed), restart, 20:45:06 running 1.4.21. Phone: 20:45:36 next-start (downloaded, checksum
+  passed), the owner left the app and came back, 20:47:23 running screens 1.4.21 on APK 1.4.20, status
+  latest. The other Windows PC and the second Android device still need 1.4.20 (or newer) by hand once.
+- **Small lag:** a PC's report goes out at most once an hour, so after an update its `appDevices` entry
+  can show the old version for up to an hour; `update-log.txt` on the PC is immediate.
 
 #### **94. AN ORDER LINE FOUND ITS PRODUCT BY NAME ONLY: A RENAMED PRODUCT WAS BOOKED WHILE ITS LINE KEPT WAITING** — ✅ **RELEASED (December 4, 2026: Danfosal App 1.4.19)**
 

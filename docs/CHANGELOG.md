@@ -1,8 +1,14 @@
 #  CHANGELOG - Danfosal App
 
 **Project:** Danfosal Business Intelligence App  
-**Version:** 1.4.20  
+**Version:** 1.4.21  
 **Last Updated:** December 4, 2026
+
+---
+
+## [Released] - 2026-12-04 - Update test: no changes to the app (version 1.4.21)
+
+A release with nothing changed, to see the PC and the phone on 1.4.20 update themselves (GOLDEN_MANIFEST.md, Finding #95). Not installed on the shop PC by the release script (--skip-install), so its app has to fetch it on its own.
 
 ---
 

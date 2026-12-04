@@ -1,12 +1,12 @@
 #  CHANGELOG - Danfosal App
 
 **Project:** Danfosal Business Intelligence App  
-**Version:** 1.4.19  
+**Version:** 1.4.20  
 **Last Updated:** December 4, 2026
 
 ---
 
-## [Unreleased] - 2026-12-04 - Desktop and phone updates install again, and every device reports them
+## [Released] - 2026-12-04 - Desktop and phone updates install again, and every device reports them (version 1.4.20)
 
 Full details are in GOLDEN_MANIFEST.md, Finding #95.
 

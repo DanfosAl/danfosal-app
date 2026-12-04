@@ -920,7 +920,7 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
-#### **95. THE DESKTOP APP NEVER INSTALLED AN UPDATE: EVERY DOWNLOAD WAS REFUSED AS "NOT SIGNED"; EVERY DEVICE NOW REPORTS ITS UPDATES** — 🔧 **FIXED (December 4, 2026; ships as Danfosal App 1.4.20)**
+#### **95. THE DESKTOP APP NEVER INSTALLED AN UPDATE: EVERY DOWNLOAD WAS REFUSED AS "NOT SIGNED"; EVERY DEVICE NOW REPORTS ITS UPDATES** — ✅ **RELEASED (December 4, 2026: Danfosal App 1.4.20)**
 
 The owner (4 Dec 2026): "i dont have the on the air update for the android and desktop app".
 

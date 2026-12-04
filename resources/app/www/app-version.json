@@ -1,11 +1,11 @@
 {
-  "version": "1.4.20",
+  "version": "1.4.21",
   "date": "2026-12-04",
-  "notes": "Desktop and phone updates install again, and every device reports them",
+  "notes": "Update test: no changes to the app",
   "minNative": "1.4.2",
-  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.20/Danfosal-App-1.4.20.apk",
-  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.20/danfosal-www-1.4.20.zip",
-  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.20/Danfosal-App-Setup-1.4.20.exe",
-  "bundleSha256": "0ada10a4baae9f1b61dcf6abab618b6eb2242fb2278ad96c66c9290c3a1ce418",
-  "bundleBytes": 507002
+  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.21/Danfosal-App-1.4.21.apk",
+  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.21/danfosal-www-1.4.21.zip",
+  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.21/Danfosal-App-Setup-1.4.21.exe",
+  "bundleSha256": "a6648a48c382e942a9e909a3102d8abca0b5299378711cbc0375a6a9fed60498",
+  "bundleBytes": 506983
 }

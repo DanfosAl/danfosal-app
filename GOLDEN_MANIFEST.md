@@ -920,7 +920,7 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
-#### **94. AN ORDER LINE FOUND ITS PRODUCT BY NAME ONLY: A RENAMED PRODUCT WAS BOOKED WHILE ITS LINE KEPT WAITING** — ✅ **FIXED (December 4, 2026; ships with the release after 1.4.18)**
+#### **94. AN ORDER LINE FOUND ITS PRODUCT BY NAME ONLY: A RENAMED PRODUCT WAS BOOKED WHILE ITS LINE KEPT WAITING** — ✅ **RELEASED (December 4, 2026: Danfosal App 1.4.19)**
 
 The December Kärcher delivery was booked into stock, but the RM 760 iCapsol line on the order list stayed
 "waiting": the product had been renamed after it was ordered ("1KG" -> "0.8KG", the real pack size),

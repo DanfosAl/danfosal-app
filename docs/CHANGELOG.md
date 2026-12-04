@@ -1,12 +1,12 @@
 #  CHANGELOG - Danfosal App
 
 **Project:** Danfosal Business Intelligence App  
-**Version:** 1.4.17  
+**Version:** 1.4.19  
 **Last Updated:** December 4, 2026
 
 ---
 
-## [Unreleased] - 2026-12-04 - An order line follows its product after a rename
+## [Released] - 2026-12-04 - An order line follows its product after a rename (version 1.4.19)
 
 Full details are in GOLDEN_MANIFEST.md, Finding #94.
 

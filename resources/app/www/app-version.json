@@ -1,11 +1,11 @@
 {
-  "version": "1.4.18",
+  "version": "1.4.19",
   "date": "2026-12-04",
-  "notes": "Scanned delivery papers are read and filed; a part payment against an order counts once across its invoices; Receive sends only what is still open to You owe, due by the invoice's terms",
+  "notes": "An order line follows its product after a rename",
   "minNative": "1.4.2",
-  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.18/Danfosal-App-1.4.18.apk",
-  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.18/danfosal-www-1.4.18.zip",
-  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.18/Danfosal-App-Setup-1.4.18.exe",
-  "bundleSha256": "57243d15d11e29c34bdcf8b0aa1973ba37bd07990d4fce26d14d586b4b32de88",
-  "bundleBytes": 505515
+  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.19/Danfosal-App-1.4.19.apk",
+  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.19/danfosal-www-1.4.19.zip",
+  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.19/Danfosal-App-Setup-1.4.19.exe",
+  "bundleSha256": "886c9e786af67aea0519c27fd3e66dd118b813e85cc97ece58f3e55116cd45ab",
+  "bundleBytes": 505634
 }

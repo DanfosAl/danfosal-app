@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
   checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
+  updateState: () => ipcRenderer.invoke('update-state'),
   fetchURL: (url) => ipcRenderer.invoke('fetch-url', url),
   savePagePDF: (name, options) => ipcRenderer.invoke('save-page-pdf', name, options),
   runPaperAutopilot: () => ipcRenderer.invoke('paper-autopilot-run'),

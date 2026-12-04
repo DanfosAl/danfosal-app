@@ -920,6 +920,38 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
+#### **95. THE DESKTOP APP NEVER INSTALLED AN UPDATE: EVERY DOWNLOAD WAS REFUSED AS "NOT SIGNED"; EVERY DEVICE NOW REPORTS ITS UPDATES** — 🔧 **FIXED (December 4, 2026; ships as Danfosal App 1.4.20)**
+
+The owner (4 Dec 2026): "i dont have the on the air update for the android and desktop app".
+
+- **Desktop, cause (proven on the shop PC):** electron-builder wrote `publisherName: Danfosal` (from
+  `build.win.publisherName`) into the installed `resources/app-update.yml`. With that, electron-updater
+  checks the downloaded installer's Authenticode signature before running it; our installers aren't
+  code-signed (`Get-AuthenticodeSignature`: NotSigned), so every update was downloaded and then thrown
+  away ("New version ... is not signed by the application owner"). No log was kept, so nothing showed.
+  Finding #80's "the desktop apps were not affected" was wrong: they never updated either.
+- **Desktop, fix:** `build.win.verifyUpdateCodeSignature: false`, so `app-update.yml` no longer asks for
+  a signature (an update still comes only from the GitHub release over HTTPS, checked against the
+  SHA-512 in `latest.yml`). `main.js` keeps `<userData>/update-log.txt` (each check, download, error).
+  An installed 1.4.19 or older keeps its own `app-update.yml`, so each PC installs
+  `Danfosal-App-Setup-1.4.20.exe` once; from then on it updates itself.
+- **Android:** the manifest, the zip, its SHA-256, CORS and the plugin calls were all checked and are
+  right; no phone or emulator was at hand to see what a phone does. The likeliest cause is that the
+  phones still run the 1.4.2/1.4.3 APK, whose update code can't reach the plugin (Finding #80) and which
+  can't fetch the fix itself: each phone installs the newest APK once.
+- **Reports (new):** `www/app/updates.js` writes what each device last found to Firestore
+  `appDevices/<device id>` (the id is made once per device and kept in its storage): `platform`
+  (android/windows), `model` (phone model or PC name), `version` running, `apk` (phone), `latest`,
+  `status` (latest, next-start, needs-apk, offline, downloading, ready, error), `error`, `checkedAt`.
+  Phones report after every check (hourly, or Settings › Check for updates) and when the start
+  confirmation fails; PCs report their updater's state a minute after the app opens and then hourly.
+  A failed phone check now shows its reason in Settings instead of a bare "Couldn't check".
+- **Checked:** `tests/updates.test.mjs` (6 tests, 2 new: a phone's report including a failed download;
+  the desktop report, at most hourly and never from the source folder); all 120 tests pass.
+  electron-builder 24.13.3 adds `publisherName` to `app-update.yml` only when
+  `verifyUpdateCodeSignature` isn't false (`getAppUpdatePublishConfiguration`); the web version was
+  loaded in the browser: nothing runs there, no errors.
+
 #### **94. AN ORDER LINE FOUND ITS PRODUCT BY NAME ONLY: A RENAMED PRODUCT WAS BOOKED WHILE ITS LINE KEPT WAITING** — ✅ **RELEASED (December 4, 2026: Danfosal App 1.4.19)**
 
 The December Kärcher delivery was booked into stock, but the RM 760 iCapsol line on the order list stayed

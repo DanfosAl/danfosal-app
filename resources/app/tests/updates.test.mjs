@@ -93,3 +93,58 @@ test('newer() compares versions number by number', async () => {
     assert.equal(U.newer('1.4.3', '1.4.3'), false);
     assert.equal(U.newer('1.4.3', ''), true);
 });
+
+test('every phone check is reported (appDevices), failures too, and a failure comes back as status error', async () => {
+    globalThis.window = { Capacitor: realRuntime(), location: { href: '' } };
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-A536B Build/UP1A.231005.007; wv) AppleWebKit/537.36' } });
+    const U = await load();
+    const sent = [];
+    U.setReporter(async (id, data) => { sent.push([id, data]); });
+    state = { native: '1.4.19', mine: '1.4.19', bundles: [], remote: remote('1.4.20') };
+    assert.equal((await U.checkNow()).status, 'next-start');
+    const [id, d] = sent.at(-1);
+    assert.ok(id && d.device === id, 'one document per device');
+    assert.equal(d.platform, 'android');
+    assert.equal(d.model, 'SM-A536B');
+    assert.equal(d.version, '1.4.19');
+    assert.equal(d.apk, '1.4.19');
+    assert.equal(d.latest, '1.4.20');
+    assert.equal(d.status, 'next-start');
+    assert.equal(d.error, '', 'an earlier error is cleared');
+
+    const download = plugin.download;
+    plugin.download = async () => { throw new Error('checksum mismatch'); };
+    try {
+        const r = await U.checkNow();
+        assert.equal(r.status, 'error');
+        assert.equal(r.error, 'checksum mismatch');
+        assert.equal(sent.at(-1)[1].status, 'error');
+        assert.equal(sent.at(-1)[1].error, 'checksum mismatch');
+        assert.equal(sent.at(-1)[0], id, 'the same device id again');
+    } finally { plugin.download = download; }
+
+    U.setReporter(async () => { throw new Error('offline'); });
+    assert.equal(await U.report({ status: 'latest' }), false, 'a failed report never throws');
+});
+
+test('the desktop app reports its updater state at most once an hour, and not from the source folder', async () => {
+    let s = { current: '1.4.20', host: 'SHOP-PC', packaged: true, status: 'ready', version: '1.4.21', at: '2026-12-04T10:00:00Z' };
+    globalThis.window = { location: { href: '' } };
+    const U = await load();                                       // loaded first: no hourly timer keeps the test running
+    window.electronAPI = { updateState: async () => s };
+    const sent = [];
+    U.setReporter(async (id, data) => { sent.push(data); });
+    delete store['danfosal-update-report'];
+    assert.equal(await U.reportDesktop(), true);
+    assert.equal(sent[0].platform, 'windows');
+    assert.equal(sent[0].model, 'SHOP-PC');
+    assert.equal(sent[0].version, '1.4.20');
+    assert.equal(sent[0].latest, '1.4.21');
+    assert.equal(sent[0].status, 'ready');
+    assert.equal(await U.reportDesktop(), false, 'not again within the hour');
+    delete store['danfosal-update-report'];
+    s = { ...s, packaged: false };
+    assert.equal(await U.reportDesktop(), false, 'running from the source folder');
+    assert.equal(sent.length, 1);
+    delete globalThis.window.electronAPI;
+});

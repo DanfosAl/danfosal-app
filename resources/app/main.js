@@ -50,18 +50,34 @@ function createWindow() {
 // electron-builder writes from build.publish; it checks shortly after start and every 4 hours,
 // downloads only the changed blocks in the background (the .blockmap beside the installer), and
 // installs when the app closes - or at once if the owner picks Restart now.
+// Finding #95: the installers aren't code-signed, and up to 1.4.19 app-update.yml carried
+// publisherName, so every downloaded update was refused as "not signed by the application owner".
+// build.win.verifyUpdateCodeSignature: false leaves it out from 1.4.20 on. What happens is kept in
+// <userData>/update-log.txt and, through the page (www/app/updates.js), in Firestore appDevices.
 const UPDATE_EVERY = 4 * 60 * 60 * 1000;
+const UPDATE_LOG = () => path.join(app.getPath('userData'), 'update-log.txt');
 let updateState = { status: 'idle' };
+function updateLog(line) {
+  try {
+    const file = UPDATE_LOG();
+    if (fs.existsSync(file) && fs.statSync(file).size > 200 * 1024) fs.renameSync(file, file + '.old');
+    fs.appendFileSync(file, `${new Date().toISOString()} ${app.getVersion()} ${line}\n`);
+  } catch { /* the log never stops an update */ }
+}
+function setUpdateState(next) {
+  updateState = { ...next, at: new Date().toISOString() };
+  updateLog(`${next.status}${next.version ? ' ' + next.version : ''}${next.error ? ' - ' + next.error : ''}`);
+}
 autoUpdater.autoDownload = true;
 autoUpdater.autoInstallOnAppQuit = true;
-autoUpdater.on('update-available', info => { updateState = { status: 'downloading', version: info.version }; });
-autoUpdater.on('update-not-available', () => { updateState = { status: 'latest', current: app.getVersion() }; });
+autoUpdater.on('update-available', info => setUpdateState({ status: 'downloading', version: info.version }));
+autoUpdater.on('update-not-available', () => setUpdateState({ status: 'latest', current: app.getVersion() }));
 autoUpdater.on('error', err => {
-  updateState = { status: 'error', error: String((err && err.message) || err).split(/\r?\n/)[0].slice(0, 200) };
+  setUpdateState({ status: 'error', error: String((err && err.message) || err).split(/\r?\n/)[0].slice(0, 300) });
   console.error('Update error:', err);
 });
 autoUpdater.on('update-downloaded', async info => {
-  updateState = { status: 'ready', version: info.version };
+  setUpdateState({ status: 'ready', version: info.version });
   if (!mainWindow || mainWindow.isDestroyed()) return;
   const r = await dialog.showMessageBox(mainWindow, {
     type: 'info', title: 'Update ready', message: `Danfosal App ${info.version} is ready`,
@@ -83,6 +99,8 @@ ipcMain.handle('check-for-updates', async () => {
   await checkForUpdates();
   return { current: app.getVersion(), ...updateState };
 });
+// Where this PC stands, without checking again (updates.js reports it to Firestore).
+ipcMain.handle('update-state', () => ({ current: app.getVersion(), host: require('os').hostname(), packaged: app.isPackaged, ...updateState }));
 
 // Save the current page as a PDF (Insights > Export PDF, Stock > Prices > EasyPOS price list). The
 // page lays itself out for print with @media print, so what is saved is exactly what the owner

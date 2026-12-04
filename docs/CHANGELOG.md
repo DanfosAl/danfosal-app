@@ -6,6 +6,19 @@
 
 ---
 
+## [Unreleased] - 2026-12-04 - Desktop and phone updates install again, and every device reports them
+
+Full details are in GOLDEN_MANIFEST.md, Finding #95.
+
+### Fixed
+- Desktop app: updates were downloaded and then refused because the installer isn't code-signed, so no PC ever updated itself; they install now. Each PC installs this version once by hand, then it updates itself. What the updater does is kept in update-log.txt in the app's data folder
+- Settings › Check for updates on a phone: a failed check says why
+
+### Added
+- Every phone and PC writes its update status (version running, newest version, status, any error) to Firestore appDevices, so a device that stops updating shows up
+
+---
+
 ## [Released] - 2026-12-04 - An order line follows its product after a rename (version 1.4.19)
 
 Full details are in GOLDEN_MANIFEST.md, Finding #94.

@@ -64,6 +64,29 @@ assert.deepEqual(saleData.items.map(i => [i.itemName, i.quantity, i.lineTotal]),
 assert.equal(saleData.linesMatchTotal, true);
 assert.equal(p.detectReturnOrCancellation(saleData).isReturn, false);
 
+// A receipt written in lek prints no rate. It is counted in euros at the day's Bank of Albania
+// rate (settings/exchangeRate), not the old fixed 95.5: 3,600 lek at 89.52 is EUR 40.21, not 37.70.
+const lekSale = `FATURE TATIMORE
+Shitesi Test SHPK
+Fatura Nr: 900/2026/mv200vz195
+Data/Ora: 01/01/2026 10:00:00
+Emri Klient Test
+Test Cleaner 5l
+2 cope X 1,800.00 3,600.00
+TOTAL LEK 3,600.00`;
+assert.equal(p.lekRateFor(lines(lekSale)).rate, 95.5);            // nothing known yet: the last resort
+p.lekRate = { lekPerEur: 89.52, date: '2026-12-04' };
+const lekData = p.extractInvoiceData(lekSale, capture);
+assert.equal(lekData.currency, 'ALL');
+assert.equal(lekData.grandTotal, 40.21);
+assert.deepEqual(lekData.items.map(i => [i.quantity, i.pricePerUnit, i.lineTotal]), [[2, 20.11, 40.21]]);
+assert.deepEqual(p.lekFields(lekData), { lekTotal: 3600, lekRate: 89.52, lekRateFrom: 'Bank of Albania 2026-12-04' });
+assert.equal(lekData.linesMatchTotal, true);
+// A EUR receipt keeps its own printed rate and carries no lek fields.
+assert.equal(p.lekRateFor(lines(sale)).rate, 95.5);
+assert.deepEqual(p.lekFields(p.extractInvoiceData(sale, capture)), {});
+p.lekRate = null;
+
 const creditData = p.extractInvoiceData(creditNote, capture);
 assert.equal(creditData.invoiceNumber, '222/2026/mv200vz195');
 assert.equal(creditData.grandTotal, -340);

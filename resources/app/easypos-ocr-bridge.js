@@ -84,7 +84,8 @@ class EasyPOSOCRProcessor {
                 return;
             }
             
-            // Extract invoice data
+            // Extract invoice data (a receipt in lek is counted in euros at the day's rate)
+            await this.loadLekRate();
             const invoiceData = this.extractInvoiceData(ocrResult.text, metadata);
             
             // Save to database (integrate with existing system)
@@ -132,7 +133,10 @@ class EasyPOSOCRProcessor {
         
         // Extract customer information
         const customerInfo = this.extractCustomerInfo(lines);
-        
+
+        // A receipt written in lek is counted in euros at one rate, for its total and its lines.
+        const lekRate = this.findCurrency(lines) !== 'EUR' ? this.lekRateFor(lines) : null;
+
         // Extract invoice details
         const invoiceData = {
             source: 'EasyPOS_PrintCapture',
@@ -150,7 +154,7 @@ class EasyPOSOCRProcessor {
             invoiceDate: this.findDate(lines),
             
             // Financial data
-            grandTotal: this.findGrandTotal(lines),
+            grandTotal: this.findGrandTotal(lines, lekRate),
             currency: this.findCurrency(lines),
             // The till's "Kursi" (lek per euro). The Paper Autopilot converts easyPOS e-invoices
             // written in lek at it (tools/paper-autopilot/sales-import.js).
@@ -171,9 +175,12 @@ class EasyPOSOCRProcessor {
         // An invoice written in lek has lek on every line, not just in its total. The total is
         // already converted; the lines are converted here, with the same rate, so a sale's parts
         // and its total are in the same money (invoice 242/2026: a 2,300 lek pad, not a EUR 2,300 one).
-        if (invoiceData.currency && invoiceData.currency !== 'EUR') {
-            const rate = this.findRate(lines) || EasyPOSOCRProcessor.LEK_PER_EUR;
-            invoiceData.exchangeRate = rate;
+        if (lekRate) {
+            const rate = lekRate.rate;
+            // Kept on the sale, so the conversion can be checked later.
+            invoiceData.lekTotal = this.findLekTotal(lines);
+            invoiceData.lekRate = rate;
+            invoiceData.lekRateFrom = lekRate.from;
             invoiceData.items = (invoiceData.items || []).map(item => ({
                 ...item,
                 pricePerUnit: Math.round((item.pricePerUnit / rate) * 100) / 100,
@@ -340,9 +347,9 @@ class EasyPOSOCRProcessor {
         return lines.some(l => /TOTAL\s+EUR/i.test(l)) ? 'EUR' : 'ALL';   // ALL = Albanian lek
     }
 
-    // The rate the till printed all through 2026. Only used for a lek invoice that carries no
-    // rate of its own - the receipt for invoice 242/2026 had none. Logged whenever it is used, so
-    // a drifting rate shows up rather than sitting silently in the numbers.
+    // A rate from early 2026, kept only as the very last resort for a lek receipt: when the
+    // receipt prints no rate and the day's Bank of Albania rate could not be read. It is out of
+    // date (89.52 on 4 Dec 2026), so using it is logged as a warning.
     static LEK_PER_EUR = 95.5;
 
     findRate(lines) {
@@ -353,22 +360,63 @@ class EasyPOSOCRProcessor {
         return null;
     }
 
+    // What a receipt written in lek keeps about its conversion: the lek, the rate and its source.
+    lekFields(invoiceData) {
+        return invoiceData.lekRate
+            ? { lekTotal: invoiceData.lekTotal ?? null, lekRate: invoiceData.lekRate, lekRateFrom: invoiceData.lekRateFrom || null }
+            : {};
+    }
+
+    // The receipt's "TOTAL LEK" amount, or null.
+    findLekTotal(lines) {
+        for (const line of lines) {
+            const m = line.match(/TOTAL\s+LEK\s+(-?[\d,]+\.?\d*)/i);
+            if (m) return parseFloat(m[1].replace(/,/g, ''));
+        }
+        return null;
+    }
+
+    // The day's Bank of Albania rate, as the app keeps it in settings/exchangeRate (the website
+    // sync reads it from the Bank every day, and Lek catalogue prices are counted in euros at it).
+    // Read before each receipt; if the read fails, the last good value is kept.
+    async loadLekRate() {
+        try {
+            const snap = await getFirestore().collection('settings').doc('exchangeRate').get();
+            const d = snap.exists ? snap.data() : null;
+            const r = Number(d && d.lekPerEur);
+            if (r > 50 && r < 200) this.lekRate = { lekPerEur: r, date: d.date || null };
+        } catch (error) {
+            log(`   ⚠ Could not read the day's exchange rate: ${error.message}`, 'WARN');
+        }
+        return this.lekRate || null;
+    }
+
+    // The rate that turns a receipt's lek into euros, and where it came from:
+    // 1. a "Kursi" the receipt prints itself - a EUR receipt's lek total was worked out at it;
+    // 2. the day's Bank of Albania rate - a receipt written in lek prints no rate (until Dec 2026
+    //    such a sale was booked at the old fixed 95.5: about 6% too few euros at 89.52);
+    // 3. the old fixed rate, with a warning.
+    lekRateFor(lines) {
+        const printed = this.findRate(lines);
+        if (printed) return { rate: printed, from: 'the receipt' };
+        if (this.lekRate) return { rate: this.lekRate.lekPerEur, from: `Bank of Albania${this.lekRate.date ? ' ' + this.lekRate.date : ''}` };
+        log(`   ⚠ No exchange rate known: lek converted at the old fixed ${EasyPOSOCRProcessor.LEK_PER_EUR}`, 'WARN');
+        return { rate: EasyPOSOCRProcessor.LEK_PER_EUR, from: 'old fixed rate' };
+    }
+
     // What the customer paid, always in euros, because that is the currency the app counts in.
     // A EUR invoice prints TOTAL EUR; a lek invoice prints only TOTAL LEK and is converted here.
-    findGrandTotal(lines) {
+    findGrandTotal(lines, lekRate = null) {
         const num = v => parseFloat(String(v).replace(/,/g, ''));
         for (const line of lines) {
             const m = line.match(/TOTAL\s+EUR\s+(-?[\d,]+\.?\d*)/i);
             if (m) return num(m[1]);
         }
-        for (const line of lines) {
-            const m = line.match(/TOTAL\s+LEK\s+(-?[\d,]+\.?\d*)/i);
-            if (m) {
-                const lek = num(m[1]);
-                const rate = this.findRate(lines) || EasyPOSOCRProcessor.LEK_PER_EUR;
-                log(`   \u2139 Invoice written in lek: ${lek} LEK at ${rate} = EUR ${Math.round((lek / rate) * 100) / 100}`);
-                return Math.round((lek / rate) * 100) / 100;
-            }
+        const lek = this.findLekTotal(lines);
+        if (lek !== null) {
+            const { rate, from } = lekRate || this.lekRateFor(lines);
+            log(`   \u2139 Invoice written in lek: ${lek} LEK at ${rate} (${from}) = EUR ${Math.round((lek / rate) * 100) / 100}`);
+            return Math.round((lek / rate) * 100) / 100;
         }
         // Last resort: any TOTAL line at all, read as euros.
         for (let i = lines.length - 1; i >= 0; i--) {
@@ -548,6 +596,7 @@ class EasyPOSOCRProcessor {
                         invoiceDate: invoiceData.invoiceDate,
                         currency: invoiceData.currency,
                         lekPerEur: invoiceData.lekPerEur || null,
+                        ...this.lekFields(invoiceData),
                         customerNIPT: invoiceData.customerNIPT || null,
                         customerAddress: invoiceData.customerAddress || null,
                         captureJobId: invoiceData.captureJobId,
@@ -596,6 +645,7 @@ class EasyPOSOCRProcessor {
                     invoiceDate: invoiceData.invoiceDate,
                     currency: invoiceData.currency,
                     lekPerEur: invoiceData.lekPerEur || null,
+                    ...this.lekFields(invoiceData),
                     customerNIPT: invoiceData.customerNIPT || null,
                     customerAddress: invoiceData.customerAddress || null,
                     captureJobId: invoiceData.captureJobId,
@@ -976,12 +1026,13 @@ class EasyPOSOCRProcessor {
             wasOnlineOrder: originalTransaction && originalTransaction.type === 'onlineOrder',
             wasStoreSale: originalTransaction && originalTransaction.type === 'storeSale',
             easypos: {
+                ...this.lekFields(invoiceData),
                 captureJobId: invoiceData.captureJobId,
                 captureTimestamp: invoiceData.captureTimestamp,
                 source: 'print-capture'
             }
         };
-        
+
         const returnRef = await db.collection('returns').add(returnData);
         log(`   ✓ Return recorded: ${returnRef.id}`);
         

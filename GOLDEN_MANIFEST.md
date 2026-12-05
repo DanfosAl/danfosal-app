@@ -920,6 +920,32 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
+#### **96. A TILL RECEIPT WRITTEN IN LEK WAS COUNTED IN EUROS AT A FIXED 95.5, NOT THE DAY'S RATE** — ✅ **LIVE (December 5, 2026: the bridge runs from the shop PC's checkout, no app release needed)**
+
+The owner (5 Dec 2026): "i made a sale now but i think the exchange rate registered from the danfosal is wrong".
+
+- **Cause:** a EUR receipt prints its own total in euros, so no rate is involved. A receipt written in lek
+  prints only `TOTAL LEK` and no `Kursi`, and `easypos-ocr-bridge.js` then fell back to
+  `LEK_PER_EUR = 95.5`, a rate from early 2026. With the Bank of Albania at 89.52 the sale was booked
+  about 6% short. `settings/exchangeRate` (website sync, Bank of Albania page) was right all along:
+  89.52 of 4 Dec, and the Bank had published nothing newer.
+- **Fix:** before each receipt the bridge reads `settings/exchangeRate` (`loadLekRate`; the last good
+  value is kept if a read fails). `lekRateFor` picks a rate printed on the receipt first (a EUR receipt's
+  lek total was worked out at it), then the day's Bank of Albania rate, then 95.5 with a WARN. Total and
+  lines use the same rate. A lek sale (and a lek refund) now stores `easypos.lekTotal`, `lekRate` and
+  `lekRateFrom`. `easypos.lekPerEur` is unchanged: it is still the till's printed rate, which the Paper
+  Autopilot reads.
+- **Data:** it was the only lek receipt in `storeSales`. It was recounted at 89.52, before/after in
+  `dataFixes/sale-lek-rate-2026-12-05`. Its item, CA 50 C Eco 5 l (6.296-054.0), had never been in
+  Stock although bought on two Kärcher invoices, so it was added the way Stock › New product does (Lek
+  price, cost from the invoice, stock from the records with a note to count). This sale and the two
+  earlier till sales of it were linked the way Stock › Link receipt items does (`costProductId`,
+  `costSource: 'linked:owner'`), without taking stock off again.
+- **Checked:** `tests/easypos-ocr-bridge.cjs` (new: a made-up lek receipt at 89.52; the 95.5 last
+  resort; a EUR receipt keeps its own rate and gets no lek fields); all 120 `node --test` tests pass;
+  `loadLekRate` read 89.52 (Bank of Albania 2026-12-04) from Firestore; the bridge was restarted
+  through `run-startup-hidden.vbs` (inbox empty) and started cleanly.
+
 #### **95. THE DESKTOP APP NEVER INSTALLED AN UPDATE: EVERY DOWNLOAD WAS REFUSED AS "NOT SIGNED"; EVERY DEVICE NOW REPORTS ITS UPDATES** — ✅ **RELEASED (December 4, 2026: Danfosal App 1.4.20)**
 
 The owner (4 Dec 2026): "i dont have the on the air update for the android and desktop app".

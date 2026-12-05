@@ -2,7 +2,16 @@
 
 **Project:** Danfosal Business Intelligence App  
 **Version:** 1.4.21  
-**Last Updated:** December 4, 2026
+**Last Updated:** December 5, 2026
+
+---
+
+## [Live] - 2026-12-05 - Till receipts in Lek are counted at the day's rate (EasyPOS bridge, no app release)
+
+Full details are in GOLDEN_MANIFEST.md, Finding #96.
+
+### Fixed
+- A till receipt written in Lek was counted in euros at a fixed 95.5 instead of the day's Bank of Albania rate, so the sale showed about 6% too few euros. The bridge now uses the rate the app keeps in settings/exchangeRate and stores the Lek amount, the rate and where it came from on the sale
 
 ---
 

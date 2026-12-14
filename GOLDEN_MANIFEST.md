@@ -920,6 +920,28 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
+#### **100. A WARRANTY CARD MADE IN DANFOSAL PRINTED NO CATALOGUE NUMBER** — ✅ **RELEASED (December 14, 2026: Danfosal App 1.4.24)**
+
+The owner (14 Dec 2026), printing GAR-2026-0039 for an Instagram order: "Numri i katalogut" was empty.
+Danfos Garanci saves each machine's `modelCode`, but Danfosal's own dialog (Sell › a sale or an online
+order › Warranty card, `www/app/warranty.js`) saved only `{name, serialNumber}` and opened the print page
+without it.
+
+- `catalogueNumber()`: the line's own code, else the code of the product it points at (`productId`,
+  `costProductId`, or an online order line's `id`), else the catalogue's one product with exactly that
+  name. The dialog shows it beside each machine; the card saves `modelCode` and `sourceItemIndex` (as
+  Garanci does), and the print page gets `catalog=` plus the card's `id` (so it also shows the
+  certificate number, as a reprint does).
+- Data: GAR-2026-0039 given 1.081-150.0 from the product its order line points at (backup
+  `dataFixes/warranty-card-0039-catalogue-2026-12-14`). Six older cards had the same gap; at the
+  owner's word they were filled from their sale lines (backup `dataFixes/warranty-cards-catalogue-2026-12-14`):
+  four Kärcher/Star catalogue numbers, and the Star products' short Stock codes ("BORA", "STAR HEAT")
+  where the catalogue has nothing longer. Every live card now has its catalogue number.
+- Test: `tests/warranty-sale-flow` (danfosal) makes a card from a sale whose lines carry no code: the
+  dialog shows the numbers, the card saves them with the line index, the print link carries them.
+
+---
+
 #### **99. CUSTOMS THAT ARRIVED AFTER THE DELIVERY WAS BOOKED; DUTY SHARED BY CUSTOMS CODE, NOT OVER EVERYTHING** — ✅ **RELEASED (December 14, 2026: data fixed; Danfosal App 1.4.23 on GitHub, Hosting, this PC and Danfos HQ)**
 
 The November Kärcher delivery was booked into stock on 4 Dec before its Albanian customs declaration

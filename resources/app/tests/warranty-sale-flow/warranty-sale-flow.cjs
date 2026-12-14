@@ -65,14 +65,21 @@ function seed(label, now) {
         // Sold 2 days ago with GAR-TEST-0003; the only receipt since is in someone else's name - asked, never joined by itself.
         'storeSales/w3': waiting('GAR-TEST-0003', 'wc3', 'Test Third Person', -2, [{ name: 'Test Wet Dry 3', quantity: 1, price: 100, cost: 0, netCost: 55, productId: 'p-wd', code: '1.000-002.0', serialNumber: 'WD-10' }]),
         'warrantyCards/wc3': card('GAR-TEST-0003', 'w3', 'Test Third Person', [{ name: 'Test Wet Dry 3', modelCode: '1.000-002.0', serialNumber: 'WD-10', sourceItemIndex: 0 }]),
-        'storeSales/r5': { ...receipt(405, -1, [{ productId: 'p-wd', code: '1.000-002.0', name: 'TEST WET DRY 3', quantity: 1, price: 100 }]), clientName: 'Someone Else Entirely' }
+        'storeSales/r5': { ...receipt(405, -1, [{ productId: 'p-wd', code: '1.000-002.0', name: 'TEST WET DRY 3', quantity: 1, price: 100 }]), clientName: 'Someone Else Entirely' },
+        // A sale whose lines carry no catalogue number: one points at its product the way an online
+        // order line does (id), the other only has the catalogue's exact name. Not a till receipt, so
+        // no warranty sale ever pairs with it.
+        'counters/warrantyCertNo': { year: new Date(now).getFullYear(), seq: 40 },
+        'storeSales/r6': { type: 'store', clientName: 'Test Buyer Six', paymentMethod: 'cash', timestamp: ms(-0.1), total: 125,
+            items: [{ id: 'p-noz', name: 'Foam nozzle (from a chat)', quantity: 1, price: 25 }, { name: 'Test Wet Dry 3', quantity: 1, price: 100 }] }
     };
 }
 
 async function runPage(label) {
     const page = PAGES[label];
     const preload = path.join(outDir, `seed-${label}.js`);
-    fs.writeFileSync(preload, `window.__seed = ${JSON.stringify(seed(label, Date.now()))}; window.__orig = JSON.parse(JSON.stringify(window.__seed)); window.__alerts = []; window.alert = m => window.__alerts.push(String(m));`);
+    fs.writeFileSync(preload, `window.__seed = ${JSON.stringify(seed(label, Date.now()))}; window.__orig = JSON.parse(JSON.stringify(window.__seed)); window.__alerts = []; window.alert = m => window.__alerts.push(String(m));`
+        + (label === 'danfosal' ? ` window.__opened = []; window.open = u => { window.__opened.push(String(u)); return null; };` : ''));
     const win = new BrowserWindow({ show: false, width: 1280, height: 900, webPreferences: { contextIsolation: false, preload, offscreen: true } });   // offscreen: real screenshots of a hidden window
     const errors = [], log = [];
     win.webContents.on('console-message', e => { if (e.level === 'error') errors.push(e.message + ' @' + e.sourceId + ':' + e.lineNumber); });
@@ -209,6 +216,25 @@ async function danfosal({ js, until, shot, check, load }) {
     check(third.status === 'linked' && third.how === 'owner' && third.who === 'Someone Else Entirely' && third.serial === 'WD-10' && third.card === 'r5' && third.wd === 4,
         `"Same sale": w3 joined to 405, which keeps its own customer name, gets the serial, stock 3 -> 4 (${JSON.stringify(third)})`);
     await shot('3-joined');
+    // ---- a warranty card from Sales prints the catalogue numbers (the card of 14 Dec 2026 printed none)
+    await until(`document.querySelector('#s-body tr[data-id="r6"]')`, 'r6 in the list', 8000);
+    await js(`document.querySelector('#s-body tr[data-id="r6"]').click()`);
+    await until(`document.querySelector('#sd-warranty')`, 'warranty button');
+    await js(`document.querySelector('#sd-warranty').click()`);
+    await until(`document.querySelector('.modal #w-serial')`, 'warranty dialog');
+    const shown = await js(`return document.querySelector('.modal').innerText`);
+    check(shown.includes('2.000-003.0') && shown.includes('1.000-002.0'), 'the dialog shows each machine\'s catalogue number');
+    await js(`const i = document.querySelector('.modal #w-serial'); i.value = 'NZ-1, WD-11'; i.dispatchEvent(new Event('input', { bubbles: true }));`);
+    await shot('4-warranty-dialog');
+    await js(`document.querySelector('.modal [data-ok]').click()`);
+    await until(`Object.values(window.__mock.records).some(r => r && r.certNo === 'GAR-' + new Date().getFullYear() + '-0041')`, 'card saved', 8000);
+    const made = await js(`const [k, c] = Object.entries(window.__mock.records).find(([k, r]) => r && r.certNo === 'GAR-' + new Date().getFullYear() + '-0041');
+        return { id: k.split('/')[1], items: c.items.map(i => [i.name, i.modelCode, i.serialNumber, i.sourceItemIndex]), opened: window.__opened[0] || '' }`);
+    check(JSON.stringify(made.items) === JSON.stringify([['Foam nozzle (from a chat)', '2.000-003.0', 'NZ-1', 0], ['Test Wet Dry 3', '1.000-002.0', 'WD-11', 1]]),
+        `card saves the catalogue numbers and which line each machine is (${JSON.stringify(made.items)})`);
+    const url = new URL(made.opened, 'file:///x/');
+    check(url.pathname.endsWith('warranty-card.html') && url.searchParams.get('catalog') === '2.000-003.0, 1.000-002.0' && url.searchParams.get('id') === made.id,
+        `print page gets the catalogue numbers and the card (${url.search.replace(/buyer=[^&]*/, 'buyer=…')})`);
 }
 
 app.on('window-all-closed', () => { });

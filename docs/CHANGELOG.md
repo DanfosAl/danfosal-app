@@ -1,10 +1,14 @@
 #  CHANGELOG - Danfosal App
 
 **Project:** Danfosal Business Intelligence App  
-**Version:** 1.4.23  
+**Version:** 1.4.24  
 **Last Updated:** December 14, 2026
 
 ---
+
+## [Released] - 2026-12-14 - A warranty card made in Danfosal prints its catalogue number (version 1.4.24)
+
+Full details are in GOLDEN_MANIFEST.md, Finding #100.
 
 ## [Released] - 2026-12-14 - Customs of the November Kärcher delivery added to its cost; Purchases shares duty by customs code
 

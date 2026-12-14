@@ -920,6 +920,38 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
+#### **99. CUSTOMS THAT ARRIVED AFTER THE DELIVERY WAS BOOKED; DUTY SHARED BY CUSTOMS CODE, NOT OVER EVERYTHING** — 🟡 **DATA DONE (December 14, 2026); the Purchases screen part ships with the next app release**
+
+The November Kärcher delivery was booked into stock on 4 Dec before its Albanian customs declaration
+(Finding #93, the owner's choice), so its cost was Kärcher's net price only. The final declaration
+(ASYCUDA, dated 7 Dec, signed 8 Dec) reached Downloads on 14 Dec, and the owner asked to "file it properly
+in the cost of the machines and all financial datas".
+
+- **Filed:** the Paper Autopilot read it as `Customs/2026/2026-12-07 Customs declaration <number> KARCHER
+  D.O.O.pdf` (a copy was filed, so Downloads was not touched; the weekly sweep sends the Downloads copy to
+  the Recycle Bin as an exact copy) and synced it into `purchaseDocs`. Purchases links it to the four
+  invoices of 27 Nov by itself: the declared value equals the three invoices plus the free warranty part's
+  "Custom limit".
+- **Why the old sharing was wrong for it** (`purchasing.js`): duty was shared over every line without EU
+  preference, by value. On this delivery no line was marked EU, yet duty depends on the customs code: the
+  vacuum cleaners and SE 4 / WV 6 paid 10%, the detergent 6%, the steam cleaners, Puzzi and accessories
+  nothing. Shared by value, the SC 3 would have carried duty it never paid. Now `dutyByCode()` gives each
+  declared item's duty (ASYCUDA states it per item) to the invoice lines with the same customs code, by
+  value; when it cannot place all of it (an invoice known only from the statement, lines without codes)
+  the whole declaration falls back to the old sharing, never half and half. Fees (everything but duty and
+  VAT) are still shared by value; import VAT is still left out (reclaimed on the VAT return).
+  `tests/purchasing.test.mjs` +2 tests (made-up numbers).
+- **Data written** (backup `dataFixes/customs-<declaration number>`), with the same reasoning as Purchases:
+  the 13 products' 4 Dec batch gets `cost` = landed unit cost, `extraCost` (duty + fees per unit) and
+  `customs`; each product's `baseCost`/`cost` follow (all still held the booked cost). The free K7 part
+  stays at 0. The 7 sales recorded since the booking with the booked cost (warranty sales, Finding #98)
+  carry the landed cost. Nothing goes to Expenses: customs is part of the goods' cost there (it would
+  count twice), and Expenses only holds rent and salaries.
+- **Check:** duty placed = the declaration's duty to the cent, fees likewise; every product still sells
+  above its new cost.
+
+---
+
 #### **98. A MACHINE SOLD WITH A GARANCI CARD BEFORE ITS EASYPOS RECEIPT WAS NOT A SALE AT ALL** — ✅ **RELEASED (December 14, 2026: Danfosal App 1.4.22; Danfos Garanci 1.3.0 built, the owner installs it)**
 
 The owner (14 Dec 2026): "sometimes i do sell out of easypos and record them later since i still didnt

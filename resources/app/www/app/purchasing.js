@@ -14,7 +14,10 @@
 //   customs -> invoices      a declaration's declared invoice total matches a delivery's invoices
 //
 // Landed cost of a line = what was paid for it (after any cash discount credited back)
-//   + its share of customs duty (only lines without EU preferential origin pay duty)
+//   + its customs duty: the declaration states the duty of each customs code, and it falls on the
+//     invoice lines with that code, by value (Dec 2026: duty depends on the code - a vacuum cleaner
+//     pays 10%, a steam cleaner nothing). Failing that, the duty is shared over the lines without
+//     EU preferential origin, by value.
 //   + its share of the other import costs (fees), by value.
 // Import VAT is left out: it is reclaimed on the VAT return, so it is not a cost.
 
@@ -33,6 +36,28 @@ function unique(docs) {
     const out = new Map();
     for (const d of docs) { const k = keyOf(d); const old = out.get(k); if (!old || (d.items || []).length > (old.items || []).length) out.set(k, d); }
     return [...out.values()];
+}
+
+// The duty of each invoice line, in EUR, from the declaration's own items: each item's duty goes to
+// the lines of the cleared invoices that carry its customs code (the first 8 digits), by value.
+// Returns Map(invoice number -> [duty per line]), or null when that can't place all the duty (an
+// invoice only known from the statement, lines without codes, a code no line carries): then the
+// declaration's duty is shared the old way, never half one way and half the other.
+export function dutyByCode(decl, pdfs, rate) {
+    const items = (decl.items || []).filter(it => it.dutyAll > 0);
+    const total = decl.dutyAll || 0;
+    if (!total || !items.length || pdfs.some(p => !p)) return null;
+    const code = c => String(c || '').replace(/\D/g, '').slice(0, 8);
+    const out = new Map(pdfs.map(p => [p.invoiceNo, p.items.map(() => 0)]));
+    let placed = 0;
+    for (const it of items) {
+        const lines = pdfs.flatMap(p => p.items.map((x, k) => ({ no: p.invoiceNo, k, x }))).filter(o => code(o.x.tariff) && code(o.x.tariff) === code(it.tariff) && o.x.total > 0);
+        const base = lines.reduce((s, o) => s + o.x.total, 0);
+        if (!base) return null;
+        lines.forEach(o => { out.get(o.no)[o.k] += it.dutyAll / rate * o.x.total / base; });
+        placed += it.dutyAll;
+    }
+    return Math.abs(placed - total) < 1 ? out : null;
 }
 
 // bookFrom: deliveries that arrived before this date are history. Most were never booked through
@@ -160,7 +185,9 @@ export function buildPurchasing(allDocs, { products = [], receipts = [], today =
         // is assumed to carry duty in proportion to its value.
         const dutyBase = i => { const pdf = invoices.find(x => x.invoiceNo === i.no); return pdf ? pdf.items.filter(x => x.preference !== 'EU').reduce((s, x) => s + x.total, 0) : i.net; };
         const dutySum = best.set.reduce((s, i) => s + dutyBase(i), 0);
-        best.set.forEach(i => customsOf.set(i.no, { decl: d, duty: dutySum ? duty * dutyBase(i) / dutySum : 0, fees: paidSum ? fees * i.net / paidSum : 0 }));
+        const byCode = dutyByCode(d, best.set.map(i => invoices.find(x => x.invoiceNo === i.no)), rate);
+        best.set.forEach(i => customsOf.set(i.no, { decl: d, fees: paidSum ? fees * i.net / paidSum : 0,
+            ...(byCode ? { lineDuty: byCode.get(i.no) || [], duty: (byCode.get(i.no) || []).reduce((s, x) => s + x, 0) } : { duty: dutySum ? duty * dutyBase(i) / dutySum : 0 }) }));
         links.push({ decl: d, invoices: best.set.map(i => i.no), declared: d.invoiceTotal, invoiced: r2(best.sum), matched: true, dutyEUR: r2(duty), feesEUR: r2(fees), vatEUR: r2((d.vatAll || 0) / rate) });
     }
 
@@ -170,9 +197,9 @@ export function buildPurchasing(allDocs, { products = [], receipts = [], today =
         const credit = creditOn.get(inv.invoiceNo) || 0, cust = customsOf.get(inv.invoiceNo);
         const factor = inv.net ? Math.max(0, 1 - credit / inv.net) : 1;
         const dutyBase = inv.items.filter(x => x.preference !== 'EU').reduce((s, x) => s + x.total, 0);
-        const lines = inv.items.map(x => {
+        const lines = inv.items.map((x, k) => {
             const paid = x.total * factor;
-            const duty = cust && dutyBase && x.preference !== 'EU' ? cust.duty * x.total / dutyBase : 0;
+            const duty = !cust ? 0 : cust.lineDuty ? cust.lineDuty[k] || 0 : dutyBase && x.preference !== 'EU' ? cust.duty * x.total / dutyBase : 0;
             const fees = cust && inv.net ? cust.fees * x.total / inv.net : 0;
             return { ...x, paid: r2(paid), duty: r2(duty), fees: r2(fees), landed: r2(paid + duty + fees), landedUnit: x.qty ? r2((paid + duty + fees) / x.qty) : 0 };
         });

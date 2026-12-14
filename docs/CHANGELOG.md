@@ -1,10 +1,14 @@
 #  CHANGELOG - Danfosal App
 
 **Project:** Danfosal Business Intelligence App  
-**Version:** 1.4.21  
+**Version:** 1.4.22  
 **Last Updated:** December 14, 2026
 
 ---
+
+## [Unreleased] - 2026-12-14 - Customs of the November Kärcher delivery added to its cost; Purchases shares duty by customs code
+
+Full details are in GOLDEN_MANIFEST.md, Finding #99. The data was fixed the same day (backup in dataFixes); the Purchases screen change ships with the next release.
 
 ## [Released] - 2026-12-14 - A machine sold with a warranty card before its EasyPOS receipt is recorded as a sale (version 1.4.22, Garanci 1.3.0)
 

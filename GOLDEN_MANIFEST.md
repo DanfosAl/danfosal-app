@@ -977,9 +977,14 @@ price; ask in Danfosal when unsure; record and link the old cards.
   0036 now point at receipts 348, 368 and 387/2026. GAR-0022 and 0023 (October) and the 8 December
   cards are sales waiting for their receipt, at shop prices (Lek at 89.43). Their machines left stock,
   except the K 4 of GAR-0023: the 30 Nov count had already set it to 0, so that line carries the product
-  as `costProductId` only and takes no stock. GAR-0017 (BD 50/50, 30 Sep) is left for the owner: the
-  name on the card is not the one on the 21 Sep invoice the owner thought of, but it is the one on
-  receipt 367/2026 (10 Oct).
+  as `costProductId` only and takes no stock. GAR-0017 (BD 50/50, 30 Sep): the owner first thought of
+  the 21 Sep invoice, but the name on the card is the one on receipt 367/2026 (10 Oct), and the owner
+  said to link it there (backup `dataFixes/warranty-card-0017-2026-12-14`). Every live card now has a
+  sale.
+- **Release (14 Dec):** GitHub release v1.4.22 published, so desktops update themselves; installed on
+  the shop PC; Danfos HQ's copies refreshed. The Hosting step stopped because the Firebase sign-in had
+  expired, so phones and the web version wait for `npx firebase deploy --only hosting` (in resources\app)
+  after `npx firebase login --reauth`.
 
 ---
 

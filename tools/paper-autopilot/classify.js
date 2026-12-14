@@ -326,14 +326,16 @@ const RULES = [
         }
     },
     {
+        // The VAT one ("ReturnSheetPaymentOrder_...") spells it "URDHËR PAGESE" and dates it "Nxjerrë në".
         type: 'tax-payment-order', label: 'Tax payment order', folder: byYear('Tax/Payment orders'),
-        test: c => /URDHËR PAGESË\s+\d+/.test(c.head) && /Periudha tatimore/.test(c.text),
+        test: c => /URDHËR PAGES[ËE]\s+\d+/.test(c.head) && /Periudha tatimore/.test(c.text),
         read(c) {
-            const code = pick(c.text, /URDHËR PAGESË\s+(\d+)/);
-            const what = words(pick(c.text, /URDHËR PAGESË\s+\d+,\s*(.+)$/m), 4);
+            const code = pick(c.text, /URDHËR PAGES[ËE]\s+(\d+)/);
+            const heading = pick(c.text, /URDHËR PAGES[ËE]\s+\d+,\s*(.+)$/m);
+            const what = /Vlerën e Shtuar/i.test(heading) ? 'Tatimi mbi Vlerën e Shtuar' : words(heading, 4);
             const p = c.text.match(/Periudha tatimore\s+(\d{2})(\d{2}|-A),\s*(\d{4})/);
             const period = p ? (p[2] === '-A' ? p[3] : `${p[3]}-${p[2]}`) : '';
-            const date = dmy(c.text, /deri më:\s*(\d\d)\.(\d\d)\.(\d{4})/) || nameDate(c.name);
+            const date = dmy(c.text, /deri më:\s*(\d\d)\.(\d\d)\.(\d{4})/) || dmy(c.text, /Nxjerrë në\s*(\d\d)\.(\d\d)\.(\d{4})/) || nameDate(c.name);
             return { date, number: code, period, name: `${date} Tax payment order ${code} ${what} ${period}` };
         }
     },

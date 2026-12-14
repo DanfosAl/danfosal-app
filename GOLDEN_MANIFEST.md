@@ -920,6 +920,30 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
+#### **104. THE VAT PAYMENT ORDER WAS NOT RECOGNISED: PAPER AUTOPILOT LEFT IT IN DOWNLOADS** — ✅ **FIXED (December 14, 2026; tools only, nothing to release)**
+
+The owner (14 Dec 2026) asked for the new tax and service papers in Downloads to be filed and recorded as
+expenses. Paper Autopilot's plan filed the social-insurance payment order (1900) and a service invoice,
+but left the November VAT payment order (1000, `ReturnSheetPaymentOrder_...pdf`) as "Not recognised".
+
+- **Why**: the tax office's VAT order spells its heading `URDHËR PAGESE` (no Ë) and carries no "deri
+  më:" date, only "Nxjerrë në". `tools/paper-autopilot/classify.js` looked for `URDHËR PAGESË` only.
+  The rule now takes both spellings, dates the paper by "Nxjerrë në" when there is no "deri më", and
+  names VAT in full (`Tax payment order 1000 Tatimi mbi Vlerën e Shtuar 2026-11`), where the first four
+  words cut it off. Insurance and profit-tax orders are named as before.
+- **Data**: the owner's word, the same day. The November VAT and social/health insurance were added in
+  Money › Expenses (category Taxes, Lek amount at the Bank of Albania rate of the order's day, kept in a
+  `lek` field). The service invoice is the accountant's monthly fee: rather than a second expense, the
+  repeating cost "Accountant" now carries the invoice's Lek amount for every month since it started
+  (record `dataFixes/accountant-fee-2026-12-14`). Filing the papers out of Downloads is left to the
+  owner (Check Downloads now, or the plan's `--apply`). A non-Kärcher purchase invoice is not read into
+  the app by `sync.js`, so it is filed only.
+- **Checked**: a dry run over the real Downloads files the VAT order under Tax › Payment orders › 2026 with
+  the name above; the 26 tax papers already filed re-classify to the same names as before the change;
+  the paper-autopilot unit tests (`node --test *.test.js`) pass.
+
+---
+
 #### **103. A WARRANTY CARD'S BUYER WENT NOWHERE: THE WALK-IN SALE KEPT NO NAME** — ✅ **RELEASED (December 14, 2026: Danfosal App 1.4.26)**
 
 The owner (14 Dec 2026): a till sale made minutes earlier (Puzzi 10/1, 15:32) showed "walk-in" in

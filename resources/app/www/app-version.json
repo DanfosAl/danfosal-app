@@ -1,11 +1,11 @@
 {
-  "version": "1.4.22",
+  "version": "1.4.23",
   "date": "2026-12-14",
   "notes": "A machine sold with a warranty card before its EasyPOS receipt is recorded as a sale",
   "minNative": "1.4.2",
-  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.22/Danfosal-App-1.4.22.apk",
-  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.22/danfosal-www-1.4.22.zip",
-  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.22/Danfosal-App-Setup-1.4.22.exe",
-  "bundleSha256": "61d43ebbaf2a2b05f6b7d0d95db17140e417464a85bcbcee80720c6e176d63c9",
-  "bundleBytes": 516753
+  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.23/Danfosal-App-1.4.23.apk",
+  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.23/danfosal-www-1.4.23.zip",
+  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.23/Danfosal-App-Setup-1.4.23.exe",
+  "bundleSha256": "190e0cecffabfa6be8c6ebfaf9200273d9addf271de5f35badd874d2143a36aa",
+  "bundleBytes": 517347
 }

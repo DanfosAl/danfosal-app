@@ -1,11 +1,11 @@
 {
-  "version": "1.4.25",
+  "version": "1.4.26",
   "date": "2026-12-14",
-  "notes": "Courier fee: what delivery costs, by town and weight",
+  "notes": "Online orders show their margin and count in profit; a warranty card's buyer names the sale",
   "minNative": "1.4.2",
-  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.25/Danfosal-App-1.4.25.apk",
-  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.25/danfosal-www-1.4.25.zip",
-  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.25/Danfosal-App-Setup-1.4.25.exe",
-  "bundleSha256": "08127c67269174c72acda49df5020342959acbea5b25f9ea44a19192da77396f",
-  "bundleBytes": 526763
+  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.26/Danfosal-App-1.4.26.apk",
+  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.26/danfosal-www-1.4.26.zip",
+  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.26/Danfosal-App-Setup-1.4.26.exe",
+  "bundleSha256": "7243bc7e5609956a6ceeef3f380f4847c25f8e2adda7e50e669098010662d8e6",
+  "bundleBytes": 528488
 }

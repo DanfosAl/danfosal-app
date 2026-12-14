@@ -1,6 +1,6 @@
 {
     "name": "danfosal-app",
-    "version": "1.4.25",
+    "version": "1.4.26",
     "description": "A business management application with auto-updates and Instagram integration",
     "main": "main.js",
     "scripts": {

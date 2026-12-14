@@ -17,7 +17,7 @@ import { db, collection, doc, writeBatch, increment, Timestamp, addDoc, updateDo
 import { esc, eur, int, pct, icon, plural, day, fold, money2, dateTime, toast, openDrawer, openModal } from './ui.js';
 import {
     VAT, WALKIN, saleTime, orderTime, orderTotal, saleSource, saleInvoiceNumber, shortInvoice,
-    netRevenue, saleNetCost, lineNetCost, productNetCost, productIdOfLine, rankProducts, productNameIndex, returnTime, returnTotal, returnLines, customerDirectory, customerKey, realSerial, cardsForSale, soldOrder, toMs, hasOwnCard
+    netRevenue, saleNetCost, lineNetCost, orderCosting, orderMargin, productNetCost, productIdOfLine, rankProducts, productNameIndex, returnTime, returnTotal, returnLines, customerDirectory, customerKey, realSerial, cardsForSale, soldOrder, toMs, hasOwnCard
 } from './data.js';
 
 const r2 = n => Math.round(n * 100) / 100;
@@ -48,7 +48,7 @@ function allRecords(model) {
     // An order rung through easyPOS shows once: as its receipt, marked Online order (Finding #87).
     const orders = model.orders.filter(o => soldOrder(o) && !o.receiptSaleId && !o._receipt).map(o => ({
         kind: 'order', id: o._id, rec: o, t: orderTime(o), src: 'Online', total: orderTotal(o),
-        doc: 'Online order', who: o.clientName || o.customerName || '', items: o.items || [], margin: null, status: o.status
+        doc: 'Online order', who: o.clientName || o.customerName || '', items: o.items || [], margin: orderMargin(model, o), status: o.status
     }));
     // Money handed back. The till bridge writes these when it reads a credit note; the original
     // sale stays in the list as it was, so the refund is a row of its own, for a negative amount.
@@ -100,13 +100,15 @@ function renderSales(ctx) {
         const list = base.filter(r => salesState.source === 'all' || r.src === salesState.source);
         const revenue = list.reduce((a, r) => a + r.total, 0);
         const refunded = list.filter(r => r.kind === 'refund');
-        const costed = list.filter(r => r.margin !== null && r.kind === 'sale');
-        const costedNet = costed.reduce((a, r) => a + netRevenue(r.rec), 0);
-        const costedCost = costed.reduce((a, r) => a + saleNetCost(r.rec), 0);
+        // Online orders count like sales: their goods and cost; the delivery fee goes to the courier.
+        const orderCost = orderCosting(ctx.model);
+        const costed = list.filter(r => r.margin !== null && r.kind !== 'refund');
+        const costedNet = costed.reduce((a, r) => a + (r.kind === 'order' ? orderCost(r.rec).goodsNet : netRevenue(r.rec)), 0);
+        const costedCost = costed.reduce((a, r) => a + (r.kind === 'order' ? orderCost(r.rec).cost : saleNetCost(r.rec)), 0);
         ctx.setSub(`${plural(list.length - refunded.length, 'sale', 'sales')}${refunded.length ? ` · ${plural(refunded.length, 'refund', 'refunds')}` : ''} · ${eur(revenue)}`);
         ctx.body.querySelector('#s-sum').innerHTML = `<span>Revenue <b>${eur(revenue, 2)}</b>${refunded.length && refunded.length < list.length ? ` <small class="muted">after ${eur(-refunded.reduce((a, r) => a + r.total, 0))} refunded</small>` : ''}</span>
             <span>Gross margin <b>${costedNet ? Math.round(100 * (costedNet - costedCost) / costedNet) + '%' : '–'}</b></span>
-            <span>Profit <b>${eur(costedNet - costedCost)}</b> on ${pct(costed.length, list.filter(r => r.kind === 'sale').length)} of sales with a known cost</span>`;
+            <span>Profit <b>${eur(costedNet - costedCost)}</b> on ${pct(costed.length, list.filter(r => r.kind !== 'refund').length)} of sales with a known cost</span>`;
         const shown = list.slice(0, 400);
         ctx.body.querySelector('#s-body').innerHTML = shown.map(r => {
             const first = r.items[0];
@@ -120,7 +122,7 @@ function renderSales(ctx) {
                 <td class="n"${r.total < 0 ? ' style="color:var(--bad)"' : ''}>${money2(r.total)}</td>
                 <td class="n">${r.margin === null ? '<span class="muted">–</span>' : Math.round(r.margin * 100) + '%'}</td></tr>`;
         }).join('') || `<tr><td colspan="7" class="muted" style="padding:18px">No sales match.</td></tr>`;
-        ctx.body.querySelector('#s-foot').textContent = list.length > shown.length ? `Showing the latest ${shown.length} of ${list.length}. Narrow the period or search to see older ones.` : 'Totals include VAT. Margin is net of VAT, on sales whose cost is known.';
+        ctx.body.querySelector('#s-foot').textContent = list.length > shown.length ? `Showing the latest ${shown.length} of ${list.length}. Narrow the period or search to see older ones.` : 'Totals include VAT. Margin is net of VAT, on sales whose cost is known; an online order\'s is on its goods, without the delivery fee.';
     };
     draw();
     ctx.body.querySelector('#s-q').addEventListener('input', e => { salesState.q = e.target.value; draw(); });
@@ -456,7 +458,7 @@ async function charge(ctx) {
 
 function showDone(ctx, done) {
     const box = ctx.body.querySelector('#t-done');
-    box.innerHTML = `<div class="all-clear" style="margin-bottom:10px">${icon('check_circle')}<div style="flex:1"><b>Sale saved · €${money2(done.total)}</b><br><span>${done.customer ? esc(done.customer) : 'Walk-in'} · stock updated</span></div>
+    box.innerHTML = `<div class="all-clear" style="margin-bottom:10px">${icon('check_circle')}<div style="flex:1"><b>Sale saved · €${money2(done.total)}</b><br><span>${done.customer || done.sale.clientName ? esc(done.customer || done.sale.clientName) : 'Walk-in'} · stock updated</span></div>
         <button class="btn small" type="button" id="t-wc">${icon('verified')}Warranty card</button></div>`;
     box.querySelector('#t-wc').addEventListener('click', () => warrantyDialog(ctx, done.sale, { customer: done.customer }));
 }

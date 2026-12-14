@@ -920,6 +920,61 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
+#### **103. A WARRANTY CARD'S BUYER WENT NOWHERE: THE WALK-IN SALE KEPT NO NAME** — ✅ **RELEASED (December 14, 2026: Danfosal App 1.4.26)**
+
+The owner (14 Dec 2026): a till sale made minutes earlier (Puzzi 10/1, 15:32) showed "walk-in" in
+All sales though the warranty card written from it (GAR-2026-0041) named the buyer: "if i fill a name
+in warranty it should show on the sale list and create a customer for that sale". Danfosal's
+warranty dialog (`www/app/warranty.js`, used from the till's "Sale saved" panel and from a sale)
+saved the name on the card only. (Garanci's issue form already writes a changed name onto the sale it
+picks, with a confirmation.)
+
+- A sale or order with no name (empty, or a walk-in placeholder per `WALKIN`) takes the card's buyer
+  as `clientName`; the till's "Sale saved" panel shows it. A sale already in someone else's name keeps
+  it (the card may be for whoever uses the machine).
+- When the card's buyer is the sale's, and no customer profile carries that name (own name, alias or
+  merged, compared by `customerKey`), a profile is created: `customers` {name, status Active,
+  source 'warranty'}. `hasProfile()` exported for that check.
+- Data: the 15:32 sale given the name and the buyer a profile (record
+  `dataFixes/warranty-card-name-0041-2026-12-14`). No other sale had a named card and no name. Six
+  earlier buyers named on both sale and card still have no profile (Customers shows "no profile";
+  left as they were).
+- Test: `tests/warranty-sale-flow` (danfosal): a walk-in till sale's card names the buyer, the sale
+  and the list take it, one profile; a second card for the same buyer makes no second profile; a card
+  for a named sale's buyer makes the profile.
+
+---
+
+#### **102. ONLINE ORDERS HAD NO MARGIN AND COUNTED IN NO PROFIT** — ✅ **RELEASED (December 14, 2026: Danfosal App 1.4.26)**
+
+The owner (14 Dec 2026), on Sell › All sales: online orders not processed yet show no margin, "is
+this because they are not delivered yet or what". Neither: an online order that never went through
+the till (no linked EasyPOS receipt, Finding #87) had `margin: null` hard-coded in the list, and every
+profit figure (Insights, its dashboard pages, Today's 30-day margin and this month's gross) counted
+its revenue but none of its cost or profit. Over the 12 months to 14 Dec 2026 that left out 54 orders,
+53 of them costable.
+
+- `orderCosting(m)` (data.js): an order's goods cost, net, from each line's product at today's cost
+  (costs were corrected from Kärcher's invoices in Sep 2026; the cost older order lines carry was
+  written then, in two conventions: VAT-inclusive and net), else the line's own cost; null when any
+  line has neither. `goodsNet` leaves the delivery fee out; `shipNet` is that fee. `orderMargin(m, o)`
+  = margin on the goods.
+- The ledger (`salesLedger`) gives each order `cost` = goods cost + delivery fee (the fee goes to the
+  courier), so its profit is its goods' and revenue is unchanged. Insights' monthly bars put online
+  orders in profit / cost / cost unknown like any sale (the separate blue "Online orders" segment is
+  gone; the tooltip still says how much was online); Gross profit, Margin and Costed include them;
+  dashboard monthly `costed_net`/`cost`/`uncosted_net` and the 12-month snapshot too; `analyze()`'s
+  30-day margin and the month's gross take them in.
+- Sell › All sales shows each order's margin on its goods; the summary counts orders; the order
+  drawer shows "Margin €x · y%" (or "on its receipt" / "a cost is unknown").
+- Live effect: the 12-month gross profit rose by those orders' profit; the margin fell about one point
+  (online orders sell slightly below the shop's average). The 12 Dec web order stays
+  without a margin until "Rulopak Sanitary Anti-Lime Quick 0.7L" gets a cost price.
+- Test: `tests/warranty-sale-flow` (danfosal): an order with a €4 delivery fee shows 39% in the list
+  and "Margin €58.00 · 39%" in its drawer; an order with an unknown cost shows "–".
+
+---
+
 #### **101. COURIER FEE: WHAT DELIVERY COSTS, BY TOWN AND WEIGHT (DANFOSAL + DANFOS HQ)** — ✅ **RELEASED (December 14, 2026: Danfosal App 1.4.25 on GitHub, Hosting, this PC and Danfos HQ)**
 
 The owner (14 Dec 2026), with the courier's price list open in Chrome: a button in Danfos HQ to work out

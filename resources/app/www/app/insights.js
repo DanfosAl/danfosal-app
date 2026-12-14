@@ -44,11 +44,16 @@ function prepare(m) {
         if (!s.refund) { x.count++; x.src[s.src] = (x.src[s.src] || 0) + 1; }
         if (s.cost === null) x.uncosted += s.net; else { x.costedNet += s.net; x.cost += s.cost; }
     });
-    orders.forEach(o => { const x = byMk.get(monthKey(o.t)); if (x) x.online += o.net; });
+    // Online orders are sales like any other: profit and cost when their cost is known (Dec 2026).
+    orders.forEach(o => {
+        const x = byMk.get(monthKey(o.t)); if (!x) return;
+        x.online += o.net;
+        if (o.cost === null) x.uncosted += o.net; else { x.costedNet += o.net; x.cost += o.cost; }
+    });
     months.forEach(x => {
         // Most of the month's sales decide: Dec 2025 has 1 imported sale among 24 till sales.
         x.coverage = (x.src.EasyPOS || x.src.PDF) ? 'live' : (x.src.Import || 0) * 2 >= x.count ? 'import' : 'gap';
-        x.total = x.costedNet + x.uncosted + x.online;
+        x.total = x.costedNet + x.uncosted;
         x.profit = x.costedNet - x.cost;
     });
     return (m._insights = { sales, lines, orders, months });
@@ -126,9 +131,9 @@ function monthlyChart(el, months, range, target) {
         const bx = L + i * bw + gap / 2, w = bw - gap;
         const start = new Date(Math.floor(x.mk / 12), x.mk % 12, 1).getTime(), end = new Date(Math.floor(x.mk / 12), x.mk % 12 + 1, 1).getTime();
         const inRange = end > range[0] && start < range[1];
-        const segs = [['cost', x.cost, '#2e3260'], ['profit', x.profit, '#8b5cf6'], ['uncosted', x.uncosted, 'url(#hatch)'], ['online', x.online, '#38bdf8']];
+        const segs = [['cost', x.cost, '#2e3260'], ['profit', x.profit, '#8b5cf6'], ['uncosted', x.uncosted, 'url(#hatch)']];
         let acc = 0;
-        const tip = `<b>${monthLabel(x.mk)}</b>${tipRow('Net revenue', eur(x.total))}${tipRow('Gross profit', eur(x.profit), '#8b5cf6')}${tipRow('Cost of goods', eur(x.cost), '#2e3260')}${x.uncosted ? tipRow('Sales with unknown cost', eur(x.uncosted), '#5b5f8f') : ''}${x.online ? tipRow('Online orders', eur(x.online), '#38bdf8') : ''}${tipRow('Sales', int(x.count))}${x.costedNet ? tipRow('Margin (costed)', Math.round(100 * x.profit / x.costedNet) + '%') : ''}<div class="tn">${esc(COVERAGE[x.coverage].label)}: ${esc(COVERAGE[x.coverage].note)}</div>`;
+        const tip = `<b>${monthLabel(x.mk)}</b>${tipRow('Net revenue', eur(x.total))}${tipRow('Gross profit', eur(x.profit), '#8b5cf6')}${tipRow('Cost of goods', eur(x.cost), '#2e3260')}${x.uncosted ? tipRow('Sales with unknown cost', eur(x.uncosted), '#5b5f8f') : ''}${x.online ? tipRow('of which online orders', eur(x.online)) : ''}${tipRow('Sales', int(x.count))}${x.costedNet ? tipRow('Margin (costed)', Math.round(100 * x.profit / x.costedNet) + '%') : ''}<div class="tn">${esc(COVERAGE[x.coverage].label)}: ${esc(COVERAGE[x.coverage].note)}</div>`;
         s += `<g opacity="${inRange ? 1 : 0.35}" data-tip="${esc(tip)}"><rect x="${bx}" y="${T}" width="${w}" height="${ch}" fill="transparent"/>`;
         segs.forEach(([, v, fill]) => { if (v > 0) { const h = (v / top) * ch; s += `<rect x="${bx}" y="${y(acc + v)}" width="${w}" height="${Math.max(0.5, h)}" fill="${fill}" rx="${Math.min(2, w / 4)}"/>`; acc += v; } });
         s += `</g>`;
@@ -245,7 +250,7 @@ function renderInsights(ctx) {
     // Refunds are in the list as negative sales so revenue loses them, but they aren't sales: the
     // count and the average leave them out (it read €235 over 534 "sales" = 515 receipts + 19 refunds).
     const receipts = sales.filter(s => !s.refund), receiptsNet = receipts.reduce((x, s) => x + s.net, 0);
-    const costed = sales.filter(s => s.cost !== null);
+    const costed = sales.concat(orders).filter(s => s.cost !== null);
     const costedNet = costed.reduce((x, s) => x + s.net, 0), cost = costed.reduce((x, s) => x + s.cost, 0);
     const profit = costedNet - cost, margin = costedNet > 0 ? profit / costedNet : null;
     const coverages = new Set(d.months.filter(x => { const st = new Date(Math.floor(x.mk / 12), x.mk % 12, 1).getTime(); return st < range[1] && new Date(Math.floor(x.mk / 12), x.mk % 12 + 1, 1).getTime() > range[0]; }).map(x => x.coverage));
@@ -322,16 +327,16 @@ function renderInsights(ctx) {
         </div>
         <div class="kpis kpis-6">
             <div class="kpi"><small>Net revenue ${mixNote}</small><span class="v">${eur(salesNet + onlineNet)}</span><span class="d">${plural(receipts.length, 'sale', 'sales')}${orders.length ? ` + ${plural(orders.length, 'online order', 'online orders')}` : ''}</span></div>
-            <div class="kpi"><small>Gross profit</small><span class="v">${eur(profit)}</span><span class="d">on sales with a known cost</span></div>
+            <div class="kpi"><small>Gross profit</small><span class="v">${eur(profit)}</span><span class="d">on sales and online orders with a known cost</span></div>
             <div class="kpi"><small>Margin</small><span class="v">${margin === null ? '–' : Math.round(100 * margin) + '%'}</span><span class="d">net, after cost of goods</span></div>
             <div class="kpi"><small>Average sale</small><span class="v">${receipts.length ? eur(receiptsNet / receipts.length) : '–'}</span><span class="d">net, per receipt or invoice, refunds left out</span></div>
-            <div class="kpi"><small>Costed</small><span class="v">${salesNet ? Math.round(100 * costedNet / salesNet) + '%' : '–'}</span><span class="d">of revenue has a cost price</span></div>
+            <div class="kpi"><small>Costed</small><span class="v">${salesNet + onlineNet ? Math.round(100 * costedNet / (salesNet + onlineNet)) + '%' : '–'}</span><span class="d">of revenue has a cost price</span></div>
             <div class="kpi"><small>Stock at cost</small><span class="v">${eur(stockTotal)}</span><span class="d">${stockTotal ? Math.round(100 * (buckets[2].value + buckets[3].value + buckets[4].value + buckets[5].value) / stockTotal) + '% unsold for 3+ months' : ''}</span></div>
         </div>
 
         <section class="panel viz" aria-labelledby="h-month">
             <div class="viz-head"><h2 class="panel-title" id="h-month">Revenue and profit, month by month</h2>
-                <div class="legend"><span><i style="background:#8b5cf6"></i>Gross profit</span><span><i style="background:#2e3260"></i>Cost of goods</span><span><i class="hatch"></i>Cost unknown</span><span><i style="background:#38bdf8"></i>Online orders</span><span><i class="dsh"></i>Target</span></div></div>
+                <div class="legend"><span><i style="background:#8b5cf6"></i>Gross profit</span><span><i style="background:#2e3260"></i>Cost of goods</span><span><i class="hatch"></i>Cost unknown</span><span><i class="dsh"></i>Target</span></div></div>
             <div class="chart" id="c-month"></div>
             <p class="chart-note">The band shows how each month was recorded. Compare months within one band: the 2025 history was imported in bulk, the two till-only months are incomplete, and EasyPOS records the shop from February 2026. The selected period is highlighted. The dashed line is your monthly target (<a href="settings.html#general">Settings › General</a>).</p>
         </section>

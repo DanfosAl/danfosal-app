@@ -4,9 +4,12 @@
 // (onlineOrders), then the print page. modelCode is the catalogue number the card prints ("Numri i
 // katalogut"), as Garanci saves it: until 14 Dec 2026 this dialog left it out, so its cards printed
 // that line empty.
+// A sale made without a name takes the card's buyer, and a buyer with no customer profile gets one
+// (owner, 14 Dec 2026: a till sale stayed "walk-in" though its card named the buyer). A sale already
+// in someone else's name keeps it: the card may be for whoever uses the machine.
 import { db, collection, doc, addDoc, updateDoc, runTransaction, Timestamp } from './firebase.js';
 import { esc, int, toast, openModal } from './ui.js';
-import { WALKIN, saleTime, orderTime, saleInvoiceNumber, shortInvoice } from './data.js';
+import { WALKIN, saleTime, orderTime, saleInvoiceNumber, shortInvoice, customerKey } from './data.js';
 import { productForRow } from './warrantysale.js';
 
 // The catalogue number of a sold line: its own code, else the code of the product it points at
@@ -43,6 +46,9 @@ export async function nextCertNo() {
 
 export const addMonths = (ms, months) => { const d = new Date(ms); d.setMonth(d.getMonth() + months); return d; };
 
+// Whether a customer profile already carries this name (its own, an alias, or one merged into another).
+export const hasProfile = (customers, name) => { const k = customerKey(name); return !!k && (customers || []).some(c => [c.name, ...(c.aliases || [])].some(n => customerKey(n) === k)); };
+
 export async function warrantyDialog(ctx, sale, { customer = '', saleType = 'storeSale', coll = 'storeSales' } = {}) {
     const items = sale.items || [];
     const codes = items.map(it => catalogueNumber(it, (ctx.model && ctx.model.products) || []));
@@ -74,11 +80,21 @@ export async function warrantyDialog(ctx, sale, { customer = '', saleType = 'sto
             warrantyUntil: Timestamp.fromDate(addMonths(soldAt, PARTS_MONTHS)),
             createdAt: Timestamp.now()
         });
+        const had = String(sale.clientName || sale.customerName || '').trim();
+        const nameless = !had || WALKIN.test(had);
         if (sale._id) {
             const updated = items.map((it, i) => { const pos = picked.indexOf(i); return pos === -1 ? it : { ...it, serialNumber: cardItems[pos].serialNumber }; });
-            await updateDoc(doc(db, coll, sale._id), { items: updated });
+            await updateDoc(doc(db, coll, sale._id), nameless ? { items: updated, clientName: customerName } : { items: updated });
+            if (nameless) sale.clientName = customerName;
         }
-        toast(`${certNo} saved · covered to ${addMonths(soldAt, PARTS_MONTHS).toLocaleDateString('en-GB')}`);
+        let profiled = false;
+        if ((nameless || customerKey(had) === customerKey(customerName)) && !hasProfile(ctx.model && ctx.model.customers, customerName)) {
+            try {
+                await addDoc(collection(db, 'customers'), { name: customerName, phone: '', email: '', address: '', nipt: '', status: 'Active', image: '', source: 'warranty', createdAt: Timestamp.now() });
+                profiled = true;
+            } catch (e) { toast(`Card saved, but the customer profile didn't save: ${e.message}`, { bad: true }); }
+        }
+        toast(`${certNo} saved · covered to ${addMonths(soldAt, PARTS_MONTHS).toLocaleDateString('en-GB')}${sale._id && nameless ? ` · sale now in ${customerName}'s name` : ''}${profiled ? ' · new customer' : ''}`);
     } catch (e) { toast(`Couldn't save the warranty card: ${e.message}`, { bad: true }); return; }
     const dateStr = new Date(saleTime(sale) || orderTime(sale) || Date.now()).toLocaleDateString('en-GB');
     const catalog = cardItems.map(c => c.modelCode).filter(Boolean).join(', ');

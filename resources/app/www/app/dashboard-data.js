@@ -179,7 +179,11 @@ export function buildDashboard(m, { events = [], purchaseDocs = [] } = {}, now =
         if (s.online && !s.refund) { x.online_net += s.net; x.online_orders++; } else x.shop_net += s.net;
         if (s.cost === null) x.uncosted_net += s.net; else { x.costed_net += s.net; x.cost += s.cost; }
     });
-    orders.forEach((o) => { const x = months.get(monthKey(o.t)); if (x) { x.online_net += o.net; x.online_orders++; } });
+    orders.forEach((o) => {
+        const x = months.get(monthKey(o.t)); if (!x) return;
+        x.online_net += o.net; x.online_orders++;
+        if (o.cost === null) x.uncosted_net += o.net; else { x.costed_net += o.net; x.cost += o.cost; }
+    });
     out.monthly = [...months.values()].map((x) => ({
         month: x.month,
         coverage: (x.easypos || x.pdf) ? 'EasyPOS + invoices' : (x.receipts && x.imported * 2 >= x.receipts) ? 'Imported history' : 'Till only',
@@ -522,7 +526,7 @@ export function buildDashboard(m, { events = [], purchaseDocs = [] } = {}, now =
 
     // ---------------------------------------------------------------- headline figures (one row each)
     const s12 = sales.filter((s) => s.t >= since12), o12 = orders.filter((o) => o.t >= since12);
-    const costed12 = s12.filter((s) => s.cost !== null), costedNet = costed12.reduce((a, s) => a + s.net, 0), cost12 = costed12.reduce((a, s) => a + s.cost, 0);
+    const costed12 = s12.concat(o12).filter((s) => s.cost !== null), costedNet = costed12.reduce((a, s) => a + s.net, 0), cost12 = costed12.reduce((a, s) => a + s.cost, 0);
     const receipts12 = s12.filter((s) => !s.refund);
     const site = (m.websiteSync && m.websiteSync.website) || {};
     const messages = ev.filter((e) => e.event_name === 'message_received');
@@ -531,7 +535,7 @@ export function buildDashboard(m, { events = [], purchaseDocs = [] } = {}, now =
         revenue_12m: r2(s12.reduce((a, s) => a + s.net, 0) + o12.reduce((a, o) => a + o.net, 0)),
         shop_sales_12m: receipts12.length, online_orders_12m: o12.length,
         gross_profit_12m: r2(costedNet - cost12), margin_12m: costedNet > 0 ? r4((costedNet - cost12) / costedNet) : null,
-        costed_share_12m: r4(costedNet / s12.reduce((a, s) => a + s.net, 0)),
+        costed_share_12m: r4(costedNet / (s12.reduce((a, s) => a + s.net, 0) + o12.reduce((a, o) => a + o.net, 0))),
         avg_sale_12m: receipts12.length ? r2(receipts12.reduce((a, s) => a + s.net, 0) / receipts12.length) : null,   // refunds are not sales
         month_to_date: r2(A.monthRevenue / VAT), prev_month_to_date: r2(A.prevMonthToDate / VAT),
         stock_value_cost: r2(A.stockValue), products_in_stock: m.products.filter((p) => Number(p.stock) > 0).length,

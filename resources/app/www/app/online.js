@@ -16,7 +16,7 @@
 // marks it seen, which clears the "New website order" item on Today.
 import { db, collection, doc, getDoc, setDoc, writeBatch, increment, updateDoc, deleteDoc } from './firebase.js';
 import { esc, eur, int, icon, plural, day, fold, money2, dateTime, toast, openDrawer, openModal } from './ui.js';
-import { DAY, WALKIN, orderTime, orderTotal, rankProducts, customerDirectory, toMs, realSerial, saleTime, shortInvoice, saleInvoiceNumber
+import { DAY, WALKIN, orderTime, orderTotal, orderCosting, receiptOf, rankProducts, customerDirectory, toMs, realSerial, saleTime, shortInvoice, saleInvoiceNumber
 } from './data.js';
 import { warrantyDialog } from './warranty.js';
 import { orderChat, withPhones } from './igcustomers.js';
@@ -242,6 +242,14 @@ async function showOrderChat(box, o) {
     }
 }
 
+// The order's margin on its goods (delivery fee left out), or why there is none.
+function marginText(m, o) {
+    if (receiptOf(o)) return '<span class="muted">on its receipt</span>';
+    const c = orderCosting(m)(o);
+    if (c.cost === null) return '<span style="color:var(--warn)">a cost is unknown</span>';
+    return `€${money2(c.goodsNet - c.cost)} · ${c.goodsNet > 0 ? Math.round(100 * (c.goodsNet - c.cost) / c.goodsNet) : 0}%`;
+}
+
 export function orderDetail(ctx, o) {
     const status = o.status || 'Ordered';
     const log = (o.activityLog || []).slice().sort((a, b) => toMs(b.timestamp) - toMs(a.timestamp));
@@ -255,6 +263,7 @@ export function orderDetail(ctx, o) {
                 <div><small>Total</small><b>€${money2(orderTotal(o))}</b></div>
                 <div><small>Shipping</small><b>${Number(o.shippingFee) ? '€' + money2(o.shippingFee) + (Number(o.lekShipping) > 0 ? ' · ' + lekText(o.lekShipping) : '') : '–'}</b></div>
                 <div><small>Stock</small><b>${o.stockDeducted ? '<span class="chip ok">taken</span>' : '<span class="chip">not taken</span>'}</b></div>
+                <div><small>Margin</small><b>${marginText(ctx.model, o)}</b></div>
             </div>
             <label class="fld">Status<select id="od-status">${ORDER_STATUSES.map(s => `<option${s === status ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>
                 <span class="hint" id="od-hint">${o.stockDeducted ? 'Returned or Cancelled puts the items back in stock.' : 'This order never took stock, so changing its status doesn’t change stock.'}</span></label>

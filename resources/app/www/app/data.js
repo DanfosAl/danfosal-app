@@ -165,6 +165,38 @@ export function returnNetCost(r, byName) {
 // Compare receipt names the way the bridge does: case, spacing and punctuation don't matter.
 export const squash = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
+// What an online order's goods cost, net (owner, 14 Dec 2026: online orders showed no margin and
+// counted in no profit). Each line at its product's cost today - those costs were put right from
+// Kärcher's invoices in Sep 2026, while the cost some older order lines carry was written at the
+// time, in two conventions - else at the line's own cost. cost is null when a line has neither: a
+// half-known order would flatter margin. The delivery fee is the courier's, not margin, so goodsNet
+// leaves it out; shipNet is that fee, net. One costing function per data load.
+export function orderCosting(m) {
+    if (m._orderCosting) return m._orderCosting;
+    const byId = new Map(m.products.map(p => [p._id, p])), known = new Set(byId.keys()), byName = productNameIndex(m.products);
+    return (m._orderCosting = o => {
+        const total = orderTotal(o), ship = Math.min(total, Math.max(0, Number(o.shippingFee) || 0));
+        const out = { goodsNet: (total - ship) / VAT, shipNet: ship / VAT, cost: null };
+        const items = o.items || [];
+        if (!items.length) return out;
+        let cost = 0;
+        for (const it of items) {
+            const id = productIdOfLine(it, known) || (it.id && known.has(it.id) ? it.id : null);
+            const p = (id && byId.get(id)) || byName.get(squash(it.name || it.product || ''));
+            const c = (p && productNetCost(p)) || lineNetCost(it);
+            if (c === null || c === undefined) return out;
+            cost += c * (Number(it.quantity) || 1);
+        }
+        out.cost = cost;
+        return out;
+    });
+}
+// An online order's margin on its goods, or null when a cost is unknown.
+export function orderMargin(m, o) {
+    const c = orderCosting(m)(o);
+    return c.cost === null || !(c.goodsNet > 0) ? null : (c.goodsNet - c.cost) / c.goodsNet;
+}
+
 const foldText = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 // Rank products for a typed query (till, linking, search): exact names first, then names that
@@ -279,7 +311,13 @@ export function salesLedger(m) {
         });
         sales.push({ t, net: netRevenue(s), cost: costed ? cost : null, src, easypos: s.type === 'easypos', online: onlineReceipt(s), s });
     });
-    m.orders.filter(countedOrder).forEach(o => { const t = orderTime(o); if (!isNaN(t)) orders.push({ t, net: orderTotal(o) / VAT, o }); });
+    // An order's cost takes in its delivery fee, which goes to the courier: its profit is its goods'.
+    const costOf = orderCosting(m);
+    m.orders.filter(countedOrder).forEach(o => {
+        const t = orderTime(o); if (isNaN(t)) return;
+        const c = costOf(o);
+        orders.push({ t, net: orderTotal(o) / VAT, cost: c.cost === null ? null : c.cost + c.shipNet, o });
+    });
     const byName = productNameIndex(m.products);
     (m.returns || []).forEach(r => {
         const t = returnTime(r); if (isNaN(t)) return;
@@ -580,6 +618,13 @@ export function analyze(m, now = Date.now()) {
         net30 += net; count30++;
         if (cost !== null) { costedNet30 += net; cost30 += cost; costedCount30++; }
     });
+    // Online orders that never went through the till are sales too (their cost: orderCosting).
+    const orderCost = orderCosting(m);
+    orders.filter(o => orderTime(o) >= since30).forEach(o => {
+        const net = orderTotal(o) / VAT, c = orderCost(o);
+        net30 += net; count30++;
+        if (c.cost !== null) { costedNet30 += net; cost30 += c.cost + c.shipNet; costedCount30++; }
+    });
     // A refund reverses both sides: the money went back to the customer, the goods came back to
     // the shelf. Only refunds we can cost come off the costed pair, so margin stays like for like.
     const refunds30 = refunds.filter(r => r._t >= since30);
@@ -686,6 +731,11 @@ export function analyze(m, now = Date.now()) {
         const net = netRevenue(s), c = saleNetCost(s);
         monthNet += net;
         if (c !== null) { monthCostedNet += net; monthCost += c; }
+    });
+    orders.filter(o => orderTime(o) >= monthStart).forEach(o => {
+        const net = orderTotal(o) / VAT, c = orderCost(o);
+        monthNet += net;
+        if (c.cost !== null) { monthCostedNet += net; monthCost += c.cost + c.shipNet; }
     });
     refunds.filter(r => r._t >= monthStart).forEach(r => {
         const net = returnNet(r), c = returnNetCost(r, byName);

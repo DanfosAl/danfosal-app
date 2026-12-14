@@ -1,10 +1,18 @@
 #  CHANGELOG - Danfosal App
 
 **Project:** Danfosal Business Intelligence App  
-**Version:** 1.4.25  
+**Version:** 1.4.26  
 **Last Updated:** December 14, 2026
 
 ---
+
+## [Released] - 2026-12-14 - Online orders show their margin and count in profit; a warranty card's buyer names the sale (version 1.4.26)
+
+Full details are in GOLDEN_MANIFEST.md, Findings #102 and #103. The till sale of 14 Dec 15:32 was given its card's buyer the same day (record in dataFixes/warranty-card-name-0041-2026-12-14).
+
+### Fixed
+- Online orders that never went through the till have a margin (on their goods, the delivery fee left out) in All sales and the order panel, and count in gross profit and margin everywhere: Insights, Today, the dashboard pages
+- A warranty card written for a sale with no name puts the buyer's name on the sale, and the buyer becomes a customer if they weren't one
 
 ## [Released] - 2026-12-14 - Courier fee: what delivery costs, by town and weight (version 1.4.25, Danfosal + Danfos HQ)
 

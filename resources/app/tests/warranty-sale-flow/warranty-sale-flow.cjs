@@ -71,7 +71,16 @@ function seed(label, now) {
         // no warranty sale ever pairs with it.
         'counters/warrantyCertNo': { year: new Date(now).getFullYear(), seq: 40 },
         'storeSales/r6': { type: 'store', clientName: 'Test Buyer Six', paymentMethod: 'cash', timestamp: ms(-0.1), total: 125,
-            items: [{ id: 'p-noz', name: 'Foam nozzle (from a chat)', quantity: 1, price: 25 }, { name: 'Test Wet Dry 3', quantity: 1, price: 100 }] }
+            items: [{ id: 'p-noz', name: 'Foam nozzle (from a chat)', quantity: 1, price: 25 }, { name: 'Test Wet Dry 3', quantity: 1, price: 100 }] },
+        // A walk-in till sale whose card is then written in the buyer's name (14 Dec 2026): the sale
+        // takes the name and the buyer becomes a customer.
+        'storeSales/r7': { type: 'store', paymentMethod: 'cash', timestamp: ms(-0.05), total: 150,
+            items: [{ productId: 'p-sc', name: 'Test Steam Cleaner 3', quantity: 1, price: 150, cost: 96, netCost: 80 }] },
+        // Online orders with no till receipt: margin on the goods, delivery fee left out; one cost unknown.
+        'onlineOrders/o1': { clientName: 'Test Online Buyer', status: 'Ordered', source: 'Web', timestamp: ms(-0.2), total: 184, shippingFee: 4,
+            items: [{ id: 'p-sc', name: 'Test Steam Cleaner 3', quantity: 1, price: 150 }, { name: 'Test Foam Nozzle', quantity: 1, price: 30 }] },
+        'onlineOrders/o2': { clientName: 'Test Online Buyer Two', status: 'Processing', source: 'Web', timestamp: ms(-0.3), total: 20,
+            items: [{ name: 'Something not in the catalogue', quantity: 1, price: 20 }] }
     };
 }
 
@@ -235,6 +244,46 @@ async function danfosal({ js, until, shot, check, load }) {
     const url = new URL(made.opened, 'file:///x/');
     check(url.pathname.endsWith('warranty-card.html') && url.searchParams.get('catalog') === '2.000-003.0, 1.000-002.0' && url.searchParams.get('id') === made.id,
         `print page gets the catalogue numbers and the card (${url.search.replace(/buyer=[^&]*/, 'buyer=…')})`);
+    const profiles = name => js(`return Object.entries(window.__mock.records).filter(([k, r]) => k.startsWith('customers/') && r && r.name === ${JSON.stringify(name)}).map(([, r]) => r.source || '')`);
+    const six = await profiles('Test Buyer Six');
+    check(six.length === 1 && six[0] === 'warranty' && (await R(`return R['storeSales/r6'].clientName`)) === 'Test Buyer Six', `the card's buyer, named on the sale too, becomes a customer (${JSON.stringify(six)})`);
+    // ---- a walk-in till sale: the card's name goes on the sale, and the buyer becomes a customer
+    await until(`document.querySelector('#s-body tr[data-id="r7"]')`, 'r7 in the list', 8000);
+    check(await js(`return document.querySelector('#s-body tr[data-id="r7"]').cells[2].innerText.trim() === 'walk-in'`), 'r7 starts as walk-in');
+    await js(`document.querySelector('#s-body tr[data-id="r7"]').click()`);
+    await until(`document.querySelector('#sd-warranty')`, 'warranty button (r7)');
+    await js(`document.querySelector('#sd-warranty').click()`);
+    await until(`document.querySelector('.modal #w-serial')`, 'warranty dialog (r7)');
+    check(await js(`return document.querySelector('.modal #w-customer').value === ''`), 'the dialog asks for the walk-in buyer\'s name');
+    await js(`const set = (s, v) => { const i = document.querySelector('.modal ' + s); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }; set('#w-customer', 'Test Besnik Kola'); set('#w-serial', 'SC-7');`);
+    await js(`document.querySelector('.modal [data-ok]').click()`);
+    await until(`window.__mock.records['storeSales/r7'].clientName === 'Test Besnik Kola'`, 'r7 named', 8000);
+    await until(`document.querySelector('#s-body tr[data-id="r7"]') && document.querySelector('#s-body tr[data-id="r7"]').cells[2].innerText.includes('Test Besnik Kola')`, 'list shows the name', 8000);
+    const r7 = await R(`return { serial: R['storeSales/r7'].items[0].serialNumber, total: R['storeSales/r7'].total }`);
+    const walk = await profiles('Test Besnik Kola');
+    check(walk.length === 1 && walk[0] === 'warranty' && r7.serial === 'SC-7' && r7.total === 150, `walk-in sale now in the card's name, serial kept, one new customer (${JSON.stringify({ ...r7, walk })})`);
+    await shot('5-walkin-named');
+    // ...but a buyer who already has a profile (any spelling) gets no second one
+    await js(`document.querySelector('#s-body tr[data-id="r7"]').click()`);
+    await until(`document.querySelector('#sd-warranty')`, 'warranty button (r7 again)');
+    await js(`document.querySelector('#sd-warranty').click()`);
+    await until(`document.querySelector('.modal #w-serial')`, 'warranty dialog (r7 again)');
+    check(await js(`return document.querySelector('.modal #w-customer').value === 'Test Besnik Kola'`), 'a second card starts from the sale\'s new name');
+    await js(`document.querySelector('.modal [data-ok]').click()`);
+    await until(`Object.values(window.__mock.records).some(r => r && r.certNo === 'GAR-' + new Date().getFullYear() + '-0043')`, 'third card saved', 8000);
+    await sleep(500);
+    check((await profiles('Test Besnik Kola')).length === 1, 'no second profile for the same buyer');
+    // ---- online orders: margin on the goods, without the delivery fee
+    await until(`document.querySelector('#s-body tr[data-kind="order"][data-id="o1"]')`, 'orders in the list', 8000);
+    const om = await js(`const c = id => document.querySelector('#s-body tr[data-kind="order"][data-id="' + id + '"]').cells[6].innerText.trim(); return [c('o1'), c('o2')]`);
+    check(om[0] === '39%' && om[1] === '–', `online order margin: 150 net goods, 92 cost -> 39%; unknown cost -> – (${om})`);
+    const sum = await js(`return document.querySelector('#s-sum').innerText.replace(/\\s+/g, ' ')`);
+    check(/of sales with a known cost/.test(sum), `summary: ${sum}`);
+    await js(`document.querySelector('#s-body tr[data-kind="order"][data-id="o1"]').click()`);
+    await until(`document.querySelector('.drawer .kv')`, 'order drawer');
+    const kv = await js(`return document.querySelector('.drawer .kv').innerText.replace(/\\s+/g, ' ')`);
+    check(kv.includes('Margin €58.00 · 39%'), `order drawer: ${kv}`);
+    await shot('6-order-margin');
 }
 
 app.on('window-all-closed', () => { });

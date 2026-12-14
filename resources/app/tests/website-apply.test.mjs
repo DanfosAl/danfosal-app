@@ -2,7 +2,7 @@
 // the Bank of Albania rate. Made-up records.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseBoaRate, websiteChanges, lekRecount, lekCodes, onOrderByProduct } from '../../../tools/website-sync/website-apply.mjs';
+import { parseBoaRate, websiteChanges, lekRecount, lekCodes, onOrderByProduct, isNetworkError, waitForInternet } from '../../../tools/website-sync/website-apply.mjs';
 
 const PAGE = `<div><span class="font-weight-normal">Last update:</span>&nbsp;<span class="text-primary font-size-table"><b>27.11.2026</b>&nbsp;&nbsp;<em>
     <TABLE><TR> <TD nowrap>US Dollar</TD> <TD nowrap>USD</TD> <td align="right" nowrap>81.89</td> <td align="right" nowrap>+0.10</td></TR>
@@ -88,4 +88,32 @@ test('the euro price of Lek products follows the rate; their codes skip price qu
     assert.deepEqual(lekRecount(products, 89.76), []);
     assert.deepEqual(lekRecount(products, 90).map(x => [x.id, x.price]), [['c', 277.78]]);
     assert.deepEqual([...lekCodes(products)], ['1 100 131 0']);
+});
+
+// 14 Dec 2026: the scheduled run waits for the internet after the PC wakes, and only a failure of
+// the internet is tried again.
+test('which failures are the internet', () => {
+    assert.equal(isNetworkError('14 UNAVAILABLE: Name resolution failed for target dns:firestore.googleapis.com:443'), true);
+    assert.equal(isNetworkError('fetch failed'), true);
+    assert.equal(isNetworkError('getaddrinfo ENOTFOUND danfosal.com'), true);
+    assert.equal(isNetworkError('push_snapshot: bad signature'), false, 'a refusal by the website is not retried');
+    assert.equal(isNetworkError(undefined), false);
+});
+
+test('waiting for the internet: back after a while, never back, there at once', async () => {
+    let clock = 0, slept = [];
+    const sleep = async ms => { slept.push(ms); clock += ms; };
+    const offlineUntil = t => async host => { if (clock < t) throw Object.assign(new Error('getaddrinfo EAI_AGAIN ' + host), { code: 'EAI_AGAIN' }); };
+    let waits = 0;
+    const back = await waitForInternet(['a', 'b'], { lookup: offlineUntil(90000), sleep, now: () => clock, onWait: () => waits++ });
+    assert.deepEqual(back, { ok: true, waitedMs: 90000, tries: 4 });
+    assert.equal(waits, 1, 'the wait is logged once, not every 30 seconds');
+    clock = 0; slept = [];
+    const never = await waitForInternet(['a'], { lookup: offlineUntil(Infinity), sleep, now: () => clock, maxMs: 120000 });
+    assert.equal(never.ok, false);
+    assert.equal(never.waitedMs, 120000);
+    assert.match(never.error, /EAI_AGAIN/);
+    clock = 0; slept = [];
+    assert.deepEqual(await waitForInternet(['a'], { lookup: async () => { }, sleep, now: () => clock }), { ok: true, waitedMs: 0, tries: 1 });
+    assert.deepEqual(slept, [], 'online: no waiting at all');
 });

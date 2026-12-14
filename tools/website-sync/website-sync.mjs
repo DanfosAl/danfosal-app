@@ -26,7 +26,9 @@
 //   node website-sync.mjs --dry-run     read everything, report, change nothing anywhere
 //   node website-sync.mjs --push-only   only send the products to AI Commerce (no Firestore writes)
 //   node website-sync.mjs               the daily run
-//   node website-sync.mjs --daily       the same, skipped if today's run already succeeded
+//   node website-sync.mjs --daily       the same, skipped if today's run already succeeded; first
+//                                       waits for the internet (up to 20 minutes: the PC may have
+//                                       just woken up) and tries again twice if the internet drops
 //   node website-sync.mjs --website-only  only 5: the rate, Lek prices, the website's stock status
 //                                       and Lek prices (Danfosal App runs it after a delivery is
 //                                       booked or a Lek price is saved); prints a JSON summary last
@@ -40,7 +42,8 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, unlinkSy
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BOA_URL, parseBoaRate, lekRecount, websiteChanges, lekCodes, onOrderByProduct } from './website-apply.mjs';
+import { lookup } from 'node:dns/promises';
+import { BOA_URL, parseBoaRate, lekRecount, websiteChanges, lekCodes, onOrderByProduct, isNetworkError, waitForInternet } from './website-apply.mjs';
 
 const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -56,6 +59,8 @@ const SALES_WINDOW_DAYS = 90;
 const ORDER_WINDOW_DAYS = 45;          // website orders read back this far (status changes included)
 const PRICE_TOLERANCE = 0.5;           // euros: rounding is not a price change
 const REPORTS = 'C:\\Danfosal\\Reports\\website-sync';
+const TRIES = 3;                       // --daily: a run the internet broke is tried again, at most 3 in all
+const RETRY_MINUTES = 10;
 
 const r2 = n => Math.round(n * 100) / 100;
 const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -321,6 +326,35 @@ async function main() {
         console.log(JSON.stringify(summary));                    // the last line: Danfosal App reads it
         return;
     }
+    // A run that waits keeps its lock fresh, so the logon trigger does not take it over.
+    const keepLock = () => { try { writeFileSync(lockFile, String(process.pid)); } catch { } };
+    const pause = async ms => { for (const end = Date.now() + ms; Date.now() < end;) { await new Promise(r => setTimeout(r, Math.min(30000, end - Date.now()))); keepLock(); } };
+    const internet = async () => {
+        const net = await waitForInternet(['firestore.googleapis.com', new URL(s.url).hostname], {
+            lookup, sleep: pause, onWait: e => log(`No internet yet (${e.code || e.message}); waiting up to 20 minutes.`)
+        });
+        if (!net.ok) log(`Still no internet after ${Math.round(net.waitedMs / 60000)} minutes; trying anyway.`);
+        else if (net.tries > 1) log(`Internet is back after ${Math.max(1, Math.round(net.waitedMs / 60000))} minute(s).`);
+    };
+    try {
+        if (DAILY) await internet();
+        for (let attempt = 1; ; attempt++) {
+            const status = await syncOnce(s, db, attempt === 1 ? started : new Date(), today, doneFile);
+            process.exitCode = status.ok ? 0 : 1;
+            if (status.ok || !DAILY || attempt >= TRIES || !isNetworkError(status.error)) break;
+            log(`The internet dropped; trying again in ${RETRY_MINUTES} minutes (try ${attempt + 1} of ${TRIES}).`);
+            await pause(RETRY_MINUTES * 60000);
+            await internet();
+            log(`\n=== ${new Date().toISOString()} (try ${attempt + 1} of ${TRIES})`);
+        }
+    } finally {
+        // Close the connection so Node ends by itself (process.exit while sockets close crashes Node on Windows).
+        await db.terminate().catch(() => { });
+    }
+}
+
+// One daily run (or --dry-run / --push-only). -> the status it wrote to websiteSync/status.
+async function syncOnce(s, db, started, today, doneFile) {
     // The AI Commerce panel lives next to sync.php: Danfosal App links to it from Stock > Website.
     const status = { lastRunAt: started, ok: false, dryRun: DRY, panelUrl: s.url.replace(/sync\.php$/, 'index.php') };
     try {
@@ -336,7 +370,7 @@ async function main() {
             log(`Sent to AI Commerce. Website: ${sum.products ?? '?'} products, ${sum.linked ?? '?'} linked, ${sum.stock_off ?? '?'} stock differences, ${sum.price_off ?? '?'} price differences, ${sum.below_cost ?? '?'} below cost`);
             status.website = sum;
         }
-        if (PUSH_ONLY) { log('Push only: nothing written to Firestore.'); return; }
+        if (PUSH_ONLY) { log('Push only: nothing written to Firestore.'); status.ok = true; return status; }
 
         const catalogue = (await website(s, { action: 'website_catalogue' })).products || [];
         const after = new Date(Date.now() - ORDER_WINDOW_DAYS * DAY).toISOString();
@@ -356,7 +390,7 @@ async function main() {
         const count = kind => plans.filter(x => x.plan.kind === kind).length;
         log(`Proposals: ${prices.create.length} new, ${prices.resolve.length} resolved. Orders to write: ${count('create')} new, ${count('update')} updated, ${count('link')} linked.`);
 
-        if (DRY) { log('Dry run: nothing sent, nothing written.'); return; }
+        if (DRY) { log('Dry run: nothing sent, nothing written.'); status.ok = true; return status; }
 
         const batch = db.batch();
         prices.create.forEach(p => batch.set(db.collection('websitePriceProposals').doc(p.id), p.data));
@@ -388,12 +422,10 @@ async function main() {
     } catch (error) {
         status.error = String(error.message || error).slice(0, 500);
         log(`FAILED: ${status.error}`);
-        process.exitCode = 1;
     } finally {
         if (!DRY && !PUSH_ONLY) await db.collection('websiteSync').doc('status').set(status).catch(e => log(`Could not write the status: ${e.message}`));
-        // Close the connection so Node ends by itself (process.exit while sockets close crashes Node on Windows).
-        await db.terminate().catch(() => { });
     }
+    return status;
 }
 
 main().catch(error => { log(`FAILED: ${error.message}`); process.exitCode = 1; });

@@ -920,6 +920,31 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
+#### **97. THE MORNING WEBSITE SYNC GAVE UP WHEN THE PC HAD JUST WOKEN AND THE INTERNET WAS NOT BACK YET** — ✅ **LIVE (December 14, 2026: the scheduled task runs the checkout's `tools/website-sync`, no app release needed)**
+
+Found in the owner's check-up of 14 Dec 2026 ("can you check how the apps are doing"). The owner, asked: "yes do both".
+
+- **Cause:** the shop PC sleeps at night and over the weekend. On 11 Dec it woke at 09:20, and the
+  scheduled task started `website-sync.mjs --daily` six minutes later. The internet was not back yet, so
+  the first Firestore read failed with `14 UNAVAILABLE: Name resolution failed for target
+  dns:firestore.googleapis.com:443`. Nothing tried again that day: the 07:30 trigger had passed and the
+  logon trigger fires at a logon, not at a wake-up. That day had no rate, no stock push and no order
+  catch-up. The website order webhook still brought orders in on its own.
+- **Fix:** the scheduled run (`--daily`) first waits for the internet. Every 30 seconds, for up to 20
+  minutes, it looks up the names of `firestore.googleapis.com` and the website, and logs "No internet
+  yet ... waiting" once. If a run then fails because of the internet (`isNetworkError`: UNAVAILABLE,
+  ENOTFOUND, EAI_AGAIN, fetch failed, ...), it tries again 10 minutes later, at most 3 tries in all. A
+  refusal by the website or any other error is not tried again. A run that is waiting keeps its
+  `running.lock` fresh, so the logon trigger does not take it over after 15 minutes. The run itself moved
+  into `syncOnce()` unchanged; trying it again is safe because every step compares before it writes (Lek
+  recount, website changes, order plans). `--website-only` (started by the app), `--dry-run` and
+  `--push-only` do not wait and do not retry.
+- **Checked:** `tests/website-apply.test.mjs` (new: which failures count as the internet; waiting until
+  the internet is back, waiting in vain, no waiting when online). All 123 `node --test` tests pass. A real
+  `--dry-run` worked, and the waiting worked against the real names and a made-up one.
+
+---
+
 #### **96. A TILL RECEIPT WRITTEN IN LEK WAS COUNTED IN EUROS AT A FIXED 95.5, NOT THE DAY'S RATE** — ✅ **LIVE (December 5, 2026: the bridge runs from the shop PC's checkout, no app release needed)**
 
 The owner (5 Dec 2026): "i made a sale now but i think the exchange rate registered from the danfosal is wrong".

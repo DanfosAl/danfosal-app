@@ -1,5 +1,6 @@
-// What the website sync changes on danfosal.com by itself (owner, 30 Nov 2026), and the day's
-// official exchange rate. Pure functions, so they are tested without the website
+// What the website sync changes on danfosal.com by itself (owner, 30 Nov 2026), the day's
+// official exchange rate, and waiting for the internet after the PC wakes (14 Dec 2026). Pure
+// functions (the waiting gets its lookup and its clock passed in), so they are tested without the website
 // (resources/app/tests/website-apply.test.mjs).
 //
 // - Stock status, both ways, for website products linked to a shop product: the shop has some ->
@@ -101,3 +102,31 @@ export function websiteChanges(catalogue, products, rate, onOrder = null) {
 // that differs is not a question for the owner (no price proposal).
 export const lekCodes = products => new Set(products.filter(isLek).map(p => fold(codeOf(p))));
 export { fold };
+
+// ------------------------------------------------------------------ the internet after a wake-up
+// (14 Dec 2026) The shop PC sleeps at night and over the weekend. On 11 Dec the sync started six
+// minutes after the PC woke, the internet was not back yet ("Name resolution failed for target
+// dns:firestore.googleapis.com"), and nothing tried again that day. The scheduled run now waits for
+// the internet first and, if the internet drops during the run, tries again a little later.
+
+// Is this failure the internet's (no name lookup, no connection), not the sync's own?
+export const isNetworkError = message =>
+    /UNAVAILABLE|ENOTFOUND|EAI_AGAIN|ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENETUNREACH|EHOSTUNREACH|DEADLINE_EXCEEDED|Name resolution failed|fetch failed|socket hang up/i.test(String(message || ''));
+
+// Waits until every host's name can be looked up, checking every `stepMs`, at most `maxMs`.
+// `lookup(host)` rejects while offline; `sleep(ms)` waits (and keeps the run's lock fresh).
+// -> { ok, waitedMs, tries, error }: ok false after maxMs, with the last error (the run then tries
+// anyway and its failure is logged as before).
+export async function waitForInternet(hosts, { lookup, sleep, now = Date.now, maxMs = 20 * 60000, stepMs = 30000, onWait = () => { } }) {
+    const start = now();
+    for (let tries = 1; ; tries++) {
+        try {
+            await Promise.all(hosts.map(h => lookup(h)));
+            return { ok: true, waitedMs: now() - start, tries };
+        } catch (error) {
+            if (tries === 1) onWait(error);
+            if (now() - start + stepMs > maxMs) return { ok: false, waitedMs: now() - start, tries, error: String(error.message || error) };
+            await sleep(stepMs);
+        }
+    }
+}

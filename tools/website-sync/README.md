@@ -88,5 +88,8 @@ node website-sync.mjs --website-only  only the rate, Lek prices and the website'
   shop product, no price question is made for them and the log says *CHECK LINKS*: fix the wrong
   link in AI Commerce › Produktet › the product › Lidhja.
 - **One run at a time:** if the 07:30 and logon triggers fire together, the second run stops.
+- **After the PC wakes** (14 Dec 2026): the scheduled run first waits for the internet, up to 20
+  minutes ("No internet yet ... waiting" in the log). If the internet drops during the run it tries
+  again 10 minutes later, at most 3 tries in all. A refusal by the website is not tried again.
 - **Products without a code** in Danfosal App are sent as `id:<document id>`, so they can still
   be linked; AI Commerce doesn't write those as SKUs on the website.

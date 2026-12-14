@@ -2,7 +2,16 @@
 
 **Project:** Danfosal Business Intelligence App  
 **Version:** 1.4.21  
-**Last Updated:** December 5, 2026
+**Last Updated:** December 14, 2026
+
+---
+
+## [Live] - 2026-12-14 - The morning website sync waits for the internet after the PC wakes (no app release)
+
+Full details are in GOLDEN_MANIFEST.md, Finding #97.
+
+### Fixed
+- On 11 Dec the website sync started before the internet was back after the PC woke, failed, and nothing tried again that day. The scheduled run now waits up to 20 minutes for the internet, and if the internet drops during the run it tries again (at most 3 tries)
 
 ---
 

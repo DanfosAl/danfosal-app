@@ -920,6 +920,48 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
+#### **101. COURIER FEE: WHAT DELIVERY COSTS, BY TOWN AND WEIGHT (DANFOSAL + DANFOS HQ)** — 🟡 **BUILT, NOT YET RELEASED (December 14, 2026)**
+
+The owner (14 Dec 2026), with the courier's price list open in Chrome: a button in Danfos HQ to work out
+the courier fee when a customer asks, in Danfosal too if needed, and for orders to know each machine's
+weight: "since there are no weights registered now in the system, the system will know as we go, once
+manually added it saves to that machine".
+
+- **The price list** (Mr. Courier portal, Tarifat: 5 zones, 110 named places, base price for the first
+  2 kg, per kg up to 50 kg, per kg 50 to 100 kg, per 20 kg over 100 kg, volume sizes M/L/XL/XXL, 1 to 8
+  euro pallets) is the owner's negotiated price, so it lives in Firestore `settings/courierRates`, not in
+  this public code. Five other names are kept with it (`aliases`): Tiranë (Zona 1, inside the ring road),
+  Kamëz (2), Fushë-Krujë (3), Bajram Curri (5) and Prrenjas (5, not on the list; the owner's parcel of 9
+  Dec 2026 was charged so). Data loaded by `loadAll()` as `model.courierRates`.
+- **How it counts** (`www/app/courierfee.js`, pure): the zone's base covers 2 kg; each further kilo,
+  rounded up, adds the zone's price; a bulky box costs at least its size's price. Checked against the
+  owner's last 100 parcels in the portal: 83 match to the lek; the rest are older prices (Zona 4
+  cost less per kg before June), Tirana addresses outside the ring road (charged Zona 2) and places the list
+  doesn't name. With the saved list, the app's code gives 18 of 18 sampled recent charges exactly.
+  Places are found the way people write them: "Durrësi", "Shkodra", "Korça", "Corovode", the start of a
+  name; in an address the town named last wins, and a named part of Tirana (Kashar) beats "Tiranë". 305
+  of the 313 order addresses on file get a place.
+- **Weights:** `products.shipWeightKg` (packed, kg), `shipWeightFrom` ('karcher' | 'owner'),
+  `shipWeightAt`, optional `shipSize` (M/L/XL/XXL). Typed once in the calculator (or Stock › a product)
+  and kept. 55 products were given Kärcher's own packed weights from the packing lists in
+  `E:\Danfos Papers\Kärcher` (per piece, gross; the middle value where lists differ: SC 3 4.5 kg, SE 4
+  11.1 kg, Puzzi 10/1 14.6 kg); record `dataFixes/courier-fee-setup-2026-12-14`. They agree with what the
+  owner declared to the courier (SE 4 parcel 11 kg, SC 2/SC 3 5 kg).
+- **Screens** (`www/app/couriercalc.js`): **Sell › Courier fee** (products in the parcel, place, zone,
+  box size, anything else in kg; the fee in Lek and euros, how it was reached, "Copy for the customer":
+  "Transporti me korrier për në Durrës: … lekë."); Online orders has a link to it; the **online order
+  form** has a Courier section that finds the place in the address and offers "Use as shipping fee";
+  **Stock › a product** has Packed weight and Courier box size. `sell.html?bare` (workspace.js) shows one
+  screen without title, tabs or search bar.
+- **Danfos HQ** (`E:\Danfos HQ\app\courier-fee.js` + `.css`, index.html; backup
+  `index.html.backup-2026-12-14`): "🚚 Courier fee" in the top bar opens `/danfosal/sell.html?bare=1#courier`
+  in a side panel (HQ's own Danfosal copy, same sign-in); it loads once and stays ready; ↺ starts a new
+  parcel. Works once `sync-apps.py` has copied this release into HQ.
+- Tests: `tests/courierfee.test.mjs` (made-up price list) and `tests/courier-flow` (calculator, weight
+  kept, bulky box, ?bare, order form, Stock). HQ checked on a scratch copy with the same stand-in.
+
+---
+
 #### **100. A WARRANTY CARD MADE IN DANFOSAL PRINTED NO CATALOGUE NUMBER** — ✅ **RELEASED (December 14, 2026: Danfosal App 1.4.24)**
 
 The owner (14 Dec 2026), printing GAR-2026-0039 for an Instagram order: "Numri i katalogut" was empty.

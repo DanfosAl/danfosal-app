@@ -334,12 +334,15 @@ export async function loadAll() {
     // Owner decisions kept in settings: receipt names that are services (Stock > Link receipt
     // items), lookalike customer names confirmed to be different people (Customers > Review), and
     // how prices are suggested (the profit asked for, and suggestions kept as they were).
-    let receiptServices = [], notSameCustomers = [], monthlyTarget = MONTHLY_TARGET_DEFAULT, pricing = {}, orderReceiptNotSame = [], exchangeRate = null, warrantyNotSame = [];
+    let receiptServices = [], notSameCustomers = [], monthlyTarget = MONTHLY_TARGET_DEFAULT, pricing = {}, orderReceiptNotSame = [], exchangeRate = null, warrantyNotSame = [], courierRates = null;
     try {
         // The day's official rate (Bank of Albania), written by the shop PC's website sync: prices in Lek.
         const [s, r, g, pr, orc, fx] = await Promise.all([getDoc(doc(db, 'settings', 'receiptNames')), getDoc(doc(db, 'settings', 'customerReview')), getDoc(doc(db, 'settings', 'targets')), getDoc(doc(db, 'settings', 'pricing')), getDoc(doc(db, 'settings', 'orderReceipts')), getDoc(doc(db, 'settings', 'exchangeRate'))]);
         if (fx.exists()) exchangeRate = fx.data();
         const ws = await getDoc(doc(db, 'settings', 'warrantySales'));
+        // The courier's price list: zones, places and prices (Sell › Courier fee, courierfee.js).
+        const cr = await getDoc(doc(db, 'settings', 'courierRates'));
+        if (cr.exists()) courierRates = cr.data();
         if (ws.exists()) warrantyNotSame = ws.data().notSame || [];
         if (orc.exists()) orderReceiptNotSame = orc.data().notSame || [];
         if (s.exists()) receiptServices = s.data().services || [];
@@ -362,7 +365,7 @@ export async function loadAll() {
     orders.forEach(o => { const p = receiptPairs.pairs.get(o._id); if (!p) return; o._receipt = p.saleId; const s = salesById.get(p.saleId); if (s) s._onlineOrder = o._id; });
     // Sales recorded with a warranty card before their EasyPOS receipt, and the receipts that are theirs.
     const warrantyPairs = pairWarrantySales(sales, { knownIds: new Set(products.map(p => p._id)), notSame: new Set(warrantyNotSame), saleTime, hasCard: hasOwnCard(warranties) });
-    return { receiptPairs, warrantyPairs, products, sales, orders, customers, tickets, warranties, debts, debtors, corrections, expenses, creditors, predictions, orderLines, returns, recurring, botOrders, receiptServices, notSameCustomers, monthlyTarget, pricing, websiteProposals, websiteSync, exchangeRate, loadedAt: Date.now() };
+    return { receiptPairs, warrantyPairs, products, sales, orders, customers, tickets, warranties, debts, debtors, corrections, expenses, creditors, predictions, orderLines, returns, recurring, botOrders, receiptServices, notSameCustomers, monthlyTarget, pricing, websiteProposals, websiteSync, exchangeRate, courierRates, loadedAt: Date.now() };
 }
 
 // ---- costs that repeat every month (rent, salaries, the accountant)

@@ -16,6 +16,7 @@ import { pricingBasis, suggestPrice, historyEntry, REASONS } from './pricing.js'
 import { db, collection, doc, addDoc, updateDoc, deleteDoc, increment, arrayUnion, arrayRemove, writeBatch, deleteField } from './firebase.js';
 import { isLek, rateOf, lekText, lekFields, roundLek, eurFromLek } from './lek.js';
 import { updateWebsiteNow } from './websitenow.js';
+import { SIZES } from './courierfee.js';
 import { esc, eur, int, icon, plural, day, fold, money2, toast, openDrawer, openModal } from './ui.js';
 import {
     VAT, SALES_WINDOW_DAYS,
@@ -149,6 +150,10 @@ function productDrawer(ctx, p) {
                 <label class="fld">Net cost, excl. VAT (€)<input id="pf-cost" type="number" min="0" step="0.01" value="${netCost ? r2(netCost) : ''}">
                     <span class="hint" id="pf-cost-hint">${netCost ? `Cost incl. VAT: €${money2(netCost * VAT)}` : 'Missing: profit on this product is unknown until you enter it.'}</span></label>
                 <div class="fld wide price-sug" id="pf-sug" aria-live="polite"></div>
+                <label class="fld">Packed weight (kg)<input id="pf-kg" type="number" min="0" step="0.1" value="${Number(p.shipWeightKg) > 0 ? Number(p.shipWeightKg) : ''}">
+                    <span class="hint">${Number(p.shipWeightKg) > 0 ? (p.shipWeightFrom === 'karcher' ? 'From Kärcher’s packing list.' : 'For the courier fee.') : 'For the courier fee: the boxed weight.'}</span></label>
+                <label class="fld">Courier box size<select id="pf-size"><option value="">Normal: by weight</option>${SIZES.map(([k, label]) => `<option value="${k}"${p.shipSize === k ? ' selected' : ''}>Big box ${k}: ${esc(label)}</option>`).join('')}</select>
+                    <span class="hint">Only for a box the courier charges as bulky.</span></label>
                 <label class="fld wide">In stock
                     <span class="stepper"><button type="button" data-step="-1" aria-label="One less">−</button><input id="pf-stock" type="number" step="1" value="${Number(p.stock) || 0}" aria-label="In stock"><button type="button" data-step="1" aria-label="One more">+</button></span>
                     <span class="hint">${isNew ? 'Units you have now.' : 'Changing this corrects the count. For a delivery, use Receive delivery so it is recorded.'}</span></label>
@@ -232,6 +237,12 @@ function productDrawer(ctx, p) {
         const price = priceData.price;
         const lekChanged = inLek ? !isLek(p) || Number(p.priceLek) !== priceData.priceLek : isLek(p);
         const data = { name, code: v('#pf-code'), producer, ...priceData, baseCost, cost: r2(baseCost * VAT), stock };
+        // The packed weight and box size, for the courier fee (Sell › Courier fee).
+        const kg = Math.round((Number(v('#pf-kg')) || 0) * 10) / 10, size = v('#pf-size');
+        if (kg > 0 && kg !== Number(p.shipWeightKg)) Object.assign(data, { shipWeightKg: kg, shipWeightFrom: 'owner', shipWeightAt: Date.now() });
+        if (!(kg > 0) && Number(p.shipWeightKg) > 0 && !isNew) Object.assign(data, { shipWeightKg: deleteField(), shipWeightFrom: deleteField() });
+        if (size !== (p.shipSize || '')) data.shipSize = size || (isNew ? '' : deleteField());
+        if (isNew && !size) delete data.shipSize;
         const btn = el.querySelector('#pf-save'); btn.disabled = true;
         try {
             // A price change is kept in the product's price history (Stock › Prices shows how it sold since).

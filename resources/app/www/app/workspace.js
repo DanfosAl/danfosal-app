@@ -14,6 +14,8 @@ export function bootWorkspace({ active, title, tabs, defaultTab }) {
         <div id="ws-body" style="display:flex;flex-direction:column;gap:16px;min-width:0">
             <div class="skeleton" style="height:340px"></div></div>`;
     const body = content.querySelector('#ws-body');
+    // ?bare: one screen without the page title and tabs - Danfos HQ's Courier fee window shows Sell › Courier fee so.
+    if (new URLSearchParams(window.location.search).has('bare')) [content.querySelector('.page-head'), content.querySelector('#ws-tabs'), document.querySelector('.topbar')].forEach(x => { if (x) x.style.display = 'none'; });
     const ctx = {
         model: null, a: null, body,
         params: new URLSearchParams(window.location.search),

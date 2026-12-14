@@ -6,6 +6,16 @@
 
 ---
 
+## [Unreleased] - 2026-12-14 - Courier fee: what delivery costs, by town and weight (Danfosal + Danfos HQ)
+
+Full details are in GOLDEN_MANIFEST.md, Finding #101. The courier's price list and 55 Kärcher packed weights were saved the same day (record in dataFixes/courier-fee-setup-2026-12-14).
+
+### Added
+- Sell › Courier fee: choose what goes in the parcel and where it goes; the fee in Lek and euros, how it was reached, and "Copy for the customer". Places are found the way people write them (Durrësi, Shkodra, Korça)
+- The online order form works out the courier fee for its items and address, with "Use as shipping fee"
+- A product's packed weight and courier box size (Stock › a product, or typed once in the calculator, and kept)
+- Danfos HQ: a "Courier fee" button in the top bar opens the calculator in a side panel
+
 ## [Released] - 2026-12-14 - A warranty card made in Danfosal prints its catalogue number (version 1.4.24)
 
 Full details are in GOLDEN_MANIFEST.md, Finding #100.

@@ -27,6 +27,7 @@ import { linkReceipt, unlinkReceipt, notSamePair } from './receiptlink.js';
 import { matchKind } from './orderreceipts.js';
 import { chatLink } from './followups.js';
 import { lekText } from './lek.js';
+import { mountCourier } from './couriercalc.js';
 
 // What a website customer pays in Lek (3 Dec 2026): an order the website took in Lek carries lekTotal
 // (and each line priceLek) beside the euros Danfosal counts with - the cash to collect on delivery.
@@ -111,6 +112,7 @@ export function renderOnline(ctx) {
         <div class="toolbar">
             <label class="field-search">${icon('search')}<input id="on-q" type="search" placeholder="Customer, phone, city or product" value="${esc(on.q)}" aria-label="Search orders"></label>
             <div class="filters" id="on-f"></div>
+            <a class="btn small" href="#courier" style="margin-left:auto">${icon('local_shipping')}Courier fee</a>
         </div>
         <div class="table-wrap" style="max-height:calc(100vh - 380px)"><table class="dt"><thead><tr><th>Date</th><th>Customer</th><th>Items</th><th class="n">Total</th><th>Source</th><th>Status</th></tr></thead><tbody id="on-body"></tbody></table></div>`;
     const draw = () => {
@@ -360,19 +362,26 @@ function orderDrawer(ctx, existing, prefill) {
                 <label class="field-search" style="max-width:none">${icon('search')}<input id="no-q" type="search" placeholder="Add a product: type its name or code" aria-label="Search products"></label>
                 <div class="results" id="no-res" style="max-height:200px;overflow:auto"></div>
                 <div id="no-items" style="margin-top:8px"></div></section>
+            <section><h3>Courier</h3><div id="no-courier"></div></section>
             <div class="form-grid"><label class="fld">Shipping fee (€)<input id="no-ship" type="number" min="0" step="0.01" value="${Number(o.shippingFee) || ''}"></label></div>
             <p class="err" id="no-err" hidden></p>`,
         foot: `<button class="btn primary" type="button" id="no-save">${icon('check')}${isNew ? 'Save order' : 'Save changes'}</button><span class="muted" id="no-total" style="margin-left:auto;font-family:var(--mono)"></span>`
     });
     const name = el.querySelector('#no-name'), phone = el.querySelector('#no-phone'), addr = el.querySelector('#no-addr');
-    name.addEventListener('change', () => { const e = dir.find(x => fold(x.name) === fold(name.value.trim())); if (e) { if (!phone.value) phone.value = e.phone || ''; if (!addr.value) addr.value = e.address || ''; } });
+    // What the courier charges for these items to this address (Sell › Courier fee).
+    let courier = null;
+    name.addEventListener('change', () => { const e = dir.find(x => fold(x.name) === fold(name.value.trim())); if (e) { if (!phone.value) phone.value = e.phone || ''; if (!addr.value) { addr.value = e.address || ''; if (courier) courier.guess(); } } });
     const drawItems = () => {
         el.querySelector('#no-items').innerHTML = items.map((i, n) => { const p = productFor(products, i); return `<div class="cart-line"><div><b>${esc(i.name)}</b><span class="sub">${p ? `${int(Number(p.stock) || 0)} in stock` : 'not in the catalogue'}</span></div>
             <span class="qty"><button type="button" data-d="${n}" aria-label="One less">−</button><span>${int(i.quantity)}</span><button type="button" data-u="${n}" aria-label="One more">+</button></span>
             <input class="inp" type="number" min="0" step="0.01" data-p="${n}" value="${Number(i.price) || 0}" style="width:90px;text-align:right" aria-label="Price each, incl. VAT"></div>`; }).join('') || '<p class="empty">No items yet.</p>';
         el.querySelector('#no-total').textContent = `Items €${money2(itemsTotal(items))}`;
+        if (courier) courier.refresh();
     };
     drawItems();
+    courier = mountCourier(el.querySelector('#no-courier'), { model: ctx.model, lines: items, address: () => [o.city || '', addr.value],
+        onUse: eur => { el.querySelector('#no-ship').value = eur; toast(`Shipping fee set to €${money2(eur)}`); } });
+    addr.addEventListener('input', () => courier.guess());
     const q = el.querySelector('#no-q'), res = el.querySelector('#no-res');
     q.addEventListener('input', () => {
         const list = q.value.trim() ? rankProducts(products, q.value, ctx.a.soldUnits, 6) : [];

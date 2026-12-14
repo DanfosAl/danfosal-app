@@ -10,6 +10,7 @@ import { warrantyRemoveDialog } from './warrantyreturn.js';
 import { renderOnline, orderDetail } from './online.js';
 import { renderLeads } from './leads.js';
 import { renderImport } from './importpdf.js';
+import { renderCourier } from './couriercalc.js';
 import { joinWarrantySale, notSameWarrantySale } from './warrantylink.js';
 import { isWaiting, isJoined, WAIT_DAYS } from './warrantysale.js';
 import { db, collection, doc, writeBatch, increment, Timestamp, addDoc, updateDoc } from './firebase.js';
@@ -469,6 +470,7 @@ bootWorkspace({
         { id: 'new', label: 'New sale', icon: 'point_of_sale', render: renderTill },
         { id: 'online', label: 'Online orders', icon: 'shopping_bag', render: renderOnline, count: a => a.openOrders.length },
         { id: 'leads', label: 'Instagram', icon: 'forum', render: renderLeads },
-        { id: 'import', label: 'Import invoice', icon: 'document_scanner', render: renderImport }
+        { id: 'import', label: 'Import invoice', icon: 'document_scanner', render: renderImport },
+        { id: 'courier', label: 'Courier fee', icon: 'local_shipping', render: renderCourier }
     ]
 });

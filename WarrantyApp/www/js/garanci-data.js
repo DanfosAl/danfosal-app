@@ -1,6 +1,6 @@
 // Firestore read/write helpers shared across the Garanci screens. Each page creates its own
 // Firebase app instance (same convention as the rest of Danfosal App) and passes `db` in here.
-import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 export function toMillis(ts) {
     if (!ts) return 0;
@@ -42,7 +42,33 @@ export async function loadRecentInvoices(db, n = 5) {
     storeSnap.forEach(d => all.push({ id: d.id, collectionName: 'storeSales', ...d.data() }));
     onlineSnap.forEach(d => all.push({ id: d.id, collectionName: 'onlineOrders', ...d.data() }));
     all.sort((a, b) => toMillis(b.timestamp) - toMillis(a.timestamp));
-    return all.slice(0, n);
+    // A sale recorded with a card in Garanci (no receipt yet) already has its card.
+    return all.filter(x => !(x.warrantySale && x.warrantySale.status === 'waiting')).slice(0, n);
+}
+
+// The sales Danfosal has under a receipt or invoice number typed by hand ("348/2026"). Till receipts
+// keep the device after the number ("348/2026/mv200vz195"), so those are read as a range.
+export async function findSalesByInvoice(db, typed) {
+    const want = String(typed || '').trim().split('/').slice(0, 2).join('/');
+    if (!/\d/.test(want)) return [];
+    const sales = collection(db, 'storeSales');
+    const [till, typedIn] = await Promise.all([
+        getDocs(query(sales, where('easypos.invoiceNumber', '>=', want), where('easypos.invoiceNumber', '<=', want + '/\uf8ff'))),
+        getDocs(query(sales, where('invoiceNumber', '==', want)))
+    ]);
+    const found = new Map();
+    [till, typedIn].forEach(snap => snap.forEach(d => found.set(d.id, { id: d.id, _id: d.id, collectionName: 'storeSales', ...d.data() })));
+    return [...found.values()];
+}
+
+// The day's official rate (Bank of Albania) that Danfosal keeps in settings/exchangeRate: lek per euro,
+// or null when unknown.
+export async function loadLekRate(db) {
+    try {
+        const snap = await getDoc(doc(db, 'settings', 'exchangeRate'));
+        const rate = Number(snap.exists() && snap.data().lekPerEur);
+        return rate > 50 && rate < 200 ? rate : null;
+    } catch { return null; }
 }
 
 // Customer + purchase-history lookup, ported from service-tickets.html's loadCustomerData().

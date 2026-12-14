@@ -1,6 +1,6 @@
 {
     "name": "danfos-garanci",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "description": "Standalone warranty issuing and claims app for Danfos sales staff",
     "main": "main.js",
     "scripts": {

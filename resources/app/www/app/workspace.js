@@ -3,6 +3,7 @@
 import { mountShell, setPipelineStatus, setSearchData, setNavCounts, navCountsFor } from './shell.js';
 import { loadAll, analyze } from './data.js';
 import { linkNewReceipts } from './receiptlink.js';
+import { linkWarrantySales } from './warrantylink.js';
 import { esc, icon } from './ui.js';
 
 export function bootWorkspace({ active, title, tabs, defaultTab }) {
@@ -49,6 +50,7 @@ export function bootWorkspace({ active, title, tabs, defaultTab }) {
         try {
             ctx.model = await loadAll();
             await linkNewReceipts(ctx.model).catch(e => console.warn('Receipt links', e));   // Finding #87
+            await linkWarrantySales(ctx.model).catch(e => console.warn('Warranty sale links', e));   // Finding #98
             ctx.a = analyze(ctx.model);
             setSearchData(ctx.model);
             setPipelineStatus(ctx.a.lastEasypos, ctx.a.now);

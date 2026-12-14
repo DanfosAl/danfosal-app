@@ -6,6 +6,7 @@
 // Phase 0 data fix (GOLDEN_MANIFEST Finding #25).
 import { db, ready, collection, getDocs, doc, getDoc, query, where } from './firebase.js';
 import { pairOrdersWithReceipts } from './orderreceipts.js';
+import { pairWarrantySales } from './warrantysale.js';
 
 export const VAT = 1.2;                  // Albanian standard VAT, 20%
 export const RESTOCK_DAYS = 42;          // a Kärcher restock takes ~6 weeks (owner, 21 Sep 2026)
@@ -333,11 +334,13 @@ export async function loadAll() {
     // Owner decisions kept in settings: receipt names that are services (Stock > Link receipt
     // items), lookalike customer names confirmed to be different people (Customers > Review), and
     // how prices are suggested (the profit asked for, and suggestions kept as they were).
-    let receiptServices = [], notSameCustomers = [], monthlyTarget = MONTHLY_TARGET_DEFAULT, pricing = {}, orderReceiptNotSame = [], exchangeRate = null;
+    let receiptServices = [], notSameCustomers = [], monthlyTarget = MONTHLY_TARGET_DEFAULT, pricing = {}, orderReceiptNotSame = [], exchangeRate = null, warrantyNotSame = [];
     try {
         // The day's official rate (Bank of Albania), written by the shop PC's website sync: prices in Lek.
         const [s, r, g, pr, orc, fx] = await Promise.all([getDoc(doc(db, 'settings', 'receiptNames')), getDoc(doc(db, 'settings', 'customerReview')), getDoc(doc(db, 'settings', 'targets')), getDoc(doc(db, 'settings', 'pricing')), getDoc(doc(db, 'settings', 'orderReceipts')), getDoc(doc(db, 'settings', 'exchangeRate'))]);
         if (fx.exists()) exchangeRate = fx.data();
+        const ws = await getDoc(doc(db, 'settings', 'warrantySales'));
+        if (ws.exists()) warrantyNotSame = ws.data().notSame || [];
         if (orc.exists()) orderReceiptNotSame = orc.data().notSame || [];
         if (s.exists()) receiptServices = s.data().services || [];
         if (r.exists()) notSameCustomers = r.data().notSame || [];
@@ -357,7 +360,9 @@ export async function loadAll() {
     const receiptPairs = pairOrdersWithReceipts(orders, sales, { notSame: new Set(orderReceiptNotSame), orderTime, saleTime });
     const salesById = new Map(sales.map(s => [s._id, s]));
     orders.forEach(o => { const p = receiptPairs.pairs.get(o._id); if (!p) return; o._receipt = p.saleId; const s = salesById.get(p.saleId); if (s) s._onlineOrder = o._id; });
-    return { receiptPairs, products, sales, orders, customers, tickets, warranties, debts, debtors, corrections, expenses, creditors, predictions, orderLines, returns, recurring, botOrders, receiptServices, notSameCustomers, monthlyTarget, pricing, websiteProposals, websiteSync, exchangeRate, loadedAt: Date.now() };
+    // Sales recorded with a warranty card before their EasyPOS receipt, and the receipts that are theirs.
+    const warrantyPairs = pairWarrantySales(sales, { knownIds: new Set(products.map(p => p._id)), notSame: new Set(warrantyNotSame), saleTime, hasCard: hasOwnCard(warranties) });
+    return { receiptPairs, warrantyPairs, products, sales, orders, customers, tickets, warranties, debts, debtors, corrections, expenses, creditors, predictions, orderLines, returns, recurring, botOrders, receiptServices, notSameCustomers, monthlyTarget, pricing, websiteProposals, websiteSync, exchangeRate, loadedAt: Date.now() };
 }
 
 // ---- costs that repeat every month (rent, salaries, the accountant)
@@ -384,6 +389,14 @@ export function runningCostOf(m, monthStart, expenses) {
 
 // A certificate still worth something: it has items on it and has not been cancelled.
 export const liveCard = c => !c.cancelledAt && (c.items || []).length > 0;
+
+// A receipt sold with a certificate of its own is not a warranty sale's receipt. A card that waits
+// with its warranty sale (saleId set) doesn't count, even if its typed number is this receipt's.
+export const hasOwnCard = cards => {
+    const bySale = new Set(), byNumber = new Set();
+    cards.filter(liveCard).forEach(c => { if (c.saleId) bySale.add(c.saleId); else if (c.invoiceNumber) byNumber.add(shortInvoice(c.invoiceNumber)); });
+    return r => bySale.has(r._id) || (!!saleInvoiceNumber(r) && byNumber.has(shortInvoice(saleInvoiceNumber(r))));
+};
 
 // The certificates issued for a sale. Garanci and the till both write `saleId`; older cards from
 // the till carry only the invoice number, so both are tried.
@@ -657,7 +670,8 @@ export function analyze(m, now = Date.now()) {
     const owedTotal = owed.reduce((a, d) => a + Number(d.remainingBalance), 0);
 
     // ---- pipeline and data health
-    const lastEasypos = Math.max(0, ...m.sales.filter(s => s.type === 'easypos').map(saleTime).filter(t => !isNaN(t)));
+    // A receipt joined to its warranty sale counts on the day it was sold; it was printed at receiptAt.
+    const lastEasypos = Math.max(0, ...m.sales.filter(s => s.type === 'easypos').map(s => Math.max(saleTime(s), toMs(s.warrantySale && s.warrantySale.receiptAt) || 0)).filter(t => !isNaN(t)));
     const polluted = m.customers.filter(c => /\bcop[eë]\s*x\s*\d|x\s*\d+[.,]\d{2}\s+\d+[.,]\d{2}\s*$/i.test(c.address || '')).length;
 
     // ---- this month, after everything: goods, and what the shop costs to run whether it sells

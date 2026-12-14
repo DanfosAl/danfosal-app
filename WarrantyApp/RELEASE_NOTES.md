@@ -1,3 +1,18 @@
+# Danfos Garanci 1.3.0 — 14 December 2026
+
+**Lësho garanci** without a receipt from the list now records the sale too (the machine was sold
+before its EasyPOS receipt was printed: new items not in EasyPOS yet, or EasyPOS down):
+
+- each machine gets a price box, filled in with the shop price when the machine is picked (Lek for
+  products priced in Lek, at the day's rate); the review shows the sale, its total and what leaves stock;
+- the sale is saved in Danfosal with the card, the machines leave stock, and it waits for its receipt;
+  when the receipt is printed, Danfosal App makes them one sale (or asks, when it can't be sure);
+- a receipt number typed on the card that Danfosal already has: the card goes with that sale instead;
+- untick "Regjistro shitjen në Danfosal" for the card alone, as before.
+
+`www/js/warrantysale.js` is a copy of `resources/app/www/app/warrantysale.js` (the main app's
+`tests/warrantysale.test.mjs` fails while the copies differ).
+
 # Danfos Garanci 1.2.0 — 3 December 2026
 
 New page **Qiraja** (machines rented out by the day), the same screens as Danfosal's Service ›

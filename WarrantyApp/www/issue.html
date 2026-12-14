@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="css/garanci.css">
 <link rel="stylesheet" href="css/modern.css">
 <link rel="icon" type="image/svg+xml" href="assets/garanci-logo.svg">
-<style>.issue-layout{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:24px;margin-top:26px;align-items:start}.issue-machine{position:relative;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.045);display:grid;grid-template-columns:auto minmax(140px,1.6fr) minmax(85px,1fr) minmax(100px,1fr) auto;gap:10px;align-items:center}@media(max-width:1150px){.issue-layout{grid-template-columns:minmax(0,1fr)}.issue-layout>section:first-child{position:static!important}#invoice-list{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.issue-machine{grid-template-columns:auto minmax(0,1fr) auto}.issue-machine>input[data-slot-field="modelCode"],.issue-machine>input[data-slot-field="serial"]{grid-column:2}.issue-machine>button{grid-column:3;grid-row:1}}</style>
+<style>.issue-layout{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:24px;margin-top:26px;align-items:start}.issue-machine{position:relative;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.045);display:grid;grid-template-columns:auto minmax(140px,1.6fr) minmax(85px,1fr) minmax(100px,1fr) auto;gap:10px;align-items:center}.issue-machine.with-price{grid-template-columns:auto minmax(140px,1.6fr) minmax(80px,1fr) minmax(84px,1fr) minmax(136px,.95fr) auto}.issue-price{display:flex;gap:6px;min-width:0}.issue-price input{width:100%;min-width:0;flex:1 1 0}.issue-price input{padding:9px 8px!important}.issue-price select{flex:0 0 56px;width:56px;padding:9px 2px 9px 8px;font-size:13px}.issue-sale{display:flex;gap:12px;align-items:flex-start;margin-top:16px;padding:14px 16px;border-radius:16px;border:1px solid rgba(127,240,221,.28);background:rgba(127,240,221,.06);cursor:pointer}.issue-sale input{margin-top:3px}.issue-sale b{display:block;color:#fff;font-size:14px}.issue-sale small{display:block;margin-top:4px;font-size:12.5px;line-height:1.5;color:rgba(245,243,255,.55)}.issue-sale strong{margin-left:auto;white-space:nowrap;font-family:var(--font-display);font-size:15px;color:#7ff0dd}@media(max-width:1150px){.issue-layout{grid-template-columns:minmax(0,1fr)}.issue-layout>section:first-child{position:static!important}#invoice-list{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.issue-machine{grid-template-columns:auto minmax(0,1fr) auto}.issue-machine>input[data-slot-field="modelCode"],.issue-machine>input[data-slot-field="serial"],.issue-machine>.issue-price{grid-column:2}.issue-machine>button{grid-column:3;grid-row:1}}</style>
 </head>
 <body>
 <div class="gn-page" id="app-root">
@@ -59,6 +59,11 @@
             <p style="margin:0 0 14px;font-size:12.5px;color:rgba(245,243,255,.5);">Shënoni ✓ makineritë që përfshihen. Mund të shtoni edhe makineri që nuk janë pjesë e kësaj fature.</p>
             <div id="machine-rows" style="display:grid;gap:10px;"></div>
             <button class="gn-chip" id="add-machine-btn" style="margin-top:12px;">+ Shto makinë tjetër</button>
+            <label id="sale-box" class="issue-sale">
+              <input type="checkbox" id="record-sale" checked />
+              <span><b>Regjistro shitjen në Danfosal</b><small>Pa faturë nga EasyPOS ende: shitja ruhet me çmimet më sipër dhe makineritë dalin nga magazina. Kur ta printoni faturën në EasyPOS, Danfosal e lidh vetë me këtë shitje.</small></span>
+              <strong id="sale-total"></strong>
+            </label>
           </div>
         </div>
 
@@ -85,7 +90,9 @@ import { getAuth } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth
 import { signedIn } from "./js/signin.js";
 import { getFirestore, collection, doc, getDocs, runTransaction, Timestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { firebaseConfig, renderHeader, renderAuroraBackground, escapeHtml, formatDateAlb, addMonths, nextSequenceNumber, PARTS_MONTHS_DEFAULT, LABOUR_MONTHS_DEFAULT, confirmAction, announceConnection } from "./js/garanci-shared.js";
-import { loadRecentInvoices, toMillis } from "./js/garanci-data.js";
+import { increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { loadRecentInvoices, findSalesByInvoice, loadLekRate, toMillis } from "./js/garanci-data.js";
+import { saleFromCard, saleForInvoice, shopPrice } from "./js/warrantysale.js";
 
 document.getElementById('header-slot').outerHTML = renderHeader('issue');
 document.getElementById('app-root').insertAdjacentHTML('afterbegin', renderAuroraBackground());
@@ -104,7 +111,7 @@ const FIELD_DEFS = [
 
 let recentInvoices = [];
 let customersByName = {};
-let productCatalog = [];    // [{name, code}] from the products collection, for the machine-name autocomplete
+let productCatalog = [];    // the products collection: the machine-name autocomplete, and the sale's price, cost and stock
 let activeInvoice = null;   // the selected order doc, or null for a fully manual entry
 let manualEditAll = false;
 let autoValues = {};        // field values derived from the selected invoice (before manual edits) — klienti/nipt/telefon/fatura/data only
@@ -112,6 +119,32 @@ let editedValues = {};      // user overrides, keyed by field
 let issued = false;
 let lastCertNo = null;
 let submitting = false;
+// A card issued without a receipt from the list records the sale too (owner, 14 Dec 2026: sold before
+// the EasyPOS receipt - new items not in EasyPOS yet, or EasyPOS down). Danfosal joins it to the
+// receipt when it is printed (warrantysale.js).
+let recordSale = true;
+let lekRate = null;         // lek per euro (settings/exchangeRate), for prices typed in Lek
+let lastSaleNote = '';
+const saleMode = () => !activeInvoice && recordSale;
+// "18,500" Lek is eighteen thousand five hundred; "149,90" euros is a hundred and fifty less a dime.
+function parsePrice(value, currency) {
+    let t = String(value ?? '').trim().replace(/\s/g, '');
+    if (currency === 'ALL') return Number(t.replace(/[^\d]/g, '')) || 0;
+    t = t.replace(/[^\d.,]/g, '');
+    t = /,\d{1,2}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+    return Number(t) || 0;
+}
+const money = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const rowOf = s => ({ name: s.name.trim(), modelCode: s.modelCode.trim(), serial: s.serial.trim(), price: parsePrice(s.price, s.currency), currency: s.currency === 'ALL' ? 'ALL' : 'EUR' });
+
+function renderSaleBox() {
+    const box = document.getElementById('sale-box');
+    box.style.display = activeInvoice ? 'none' : '';
+    const rows = machineSlots.filter(s => s.included && s.name.trim()).map(rowOf);
+    const eur = rows.filter(r => r.currency === 'EUR').reduce((a, r) => a + r.price, 0);
+    const lek = rows.filter(r => r.currency === 'ALL').reduce((a, r) => a + r.price, 0);
+    document.getElementById('sale-total').textContent = recordSale && (eur || lek) ? [eur ? `€${money(eur)}` : '', lek ? `${money(lek)} L` : ''].filter(Boolean).join(' + ') : '';
+}
 
 // One row per machine on this certificate. `origIndex` points back into activeInvoice.items
 // for rows that came from the invoice (so corrections can be written back to the right item);
@@ -178,8 +211,9 @@ function renderMachineRows() {
         wrap.innerHTML = `<p style="font-size:12.5px;color:rgba(245,243,255,.45);">Asnjë makineri ende — zgjidhni një faturë ose shtoni një manualisht.</p>`;
         return;
     }
+    const priced = saleMode();
     wrap.innerHTML = machineSlots.map((slot, i) => `
-        <div class="issue-machine">
+        <div class="issue-machine${priced ? ' with-price' : ''}">
           <input type="checkbox" data-slot-idx="${i}" data-slot-field="included" ${slot.included ? 'checked' : ''} title="Përfshi në garanci" />
           <div style="position:relative;">
             <input class="gn-input" aria-label="Emri i makinerisë ${i + 1}" style="padding:9px 12px;font-size:13px;" data-slot-idx="${i}" data-slot-field="name" value="${escapeHtml(slot.name)}" placeholder="Emri i makinerisë" autocomplete="off" />
@@ -187,16 +221,21 @@ function renderMachineRows() {
           </div>
           <input class="gn-input" aria-label="Kodi i makinerisë ${i + 1}" style="padding:9px 12px;font-size:13px;" data-slot-idx="${i}" data-slot-field="modelCode" value="${escapeHtml(slot.modelCode)}" placeholder="Kodi" />
           <input class="gn-input" aria-label="Seriali i makinerisë ${i + 1}" style="padding:9px 12px;font-size:13px;" data-slot-idx="${i}" data-slot-field="serial" value="${escapeHtml(slot.serial)}" placeholder="Nr. serial" />
+          ${priced ? `<div class="issue-price">
+            <input class="gn-input" inputmode="decimal" aria-label="Çmimi i shitjes ${i + 1}" style="padding:9px 12px;font-size:13px;" data-slot-idx="${i}" data-slot-field="price" value="${escapeHtml(String(slot.price ?? ''))}" placeholder="Çmimi" />
+            <select class="gn-input" aria-label="Monedha ${i + 1}" data-slot-idx="${i}" data-slot-field="currency"><option value="EUR"${slot.currency === 'ALL' ? '' : ' selected'}>€</option><option value="ALL"${slot.currency === 'ALL' ? ' selected' : ''}>L</option></select>
+          </div>` : ''}
           <button data-remove-slot="${i}" title="${slot.origIndex !== null ? 'Fshi nga garancia (mbetet në faturë)' : 'Hiq'}" style="border:0;background:none;color:rgba(245,243,255,.45);cursor:pointer;font-size:16px;padding:4px;">✕</button>
         </div>`).join('');
 
-    wrap.querySelectorAll('input[data-slot-field]').forEach(input => {
-        const evt = input.type === 'checkbox' ? 'change' : 'input';
+    wrap.querySelectorAll('[data-slot-field]').forEach(input => {
+        const evt = input.type === 'checkbox' || input.tagName === 'SELECT' ? 'change' : 'input';
         input.addEventListener(evt, () => {
             const idx = Number(input.dataset.slotIdx);
             const field = input.dataset.slotField;
             machineSlots[idx][field] = input.type === 'checkbox' ? input.checked : input.value;
             if (field === 'name') renderSlotAutocomplete(idx, input.value);
+            renderSaleBox();
         });
         if (input.dataset.slotField === 'name') {
             input.addEventListener('blur', () => {
@@ -208,6 +247,7 @@ function renderMachineRows() {
         btn.addEventListener('click', () => {
             machineSlots.splice(Number(btn.dataset.removeSlot), 1);
             renderMachineRows();
+            renderSaleBox();
         });
     });
 }
@@ -230,15 +270,19 @@ function renderSlotAutocomplete(idx, term) {
             const product = matches[Number(el.dataset.pidx)];
             machineSlots[idx].name = product.name;
             machineSlots[idx].modelCode = product.code || '';
+            const shop = shopPrice(product);
+            if (shop.price > 0) { machineSlots[idx].price = String(shop.price); machineSlots[idx].currency = shop.currency; }
             list.classList.remove('open');
             renderMachineRows();
+            renderSaleBox();
         });
     });
 }
 
 document.getElementById('add-machine-btn').addEventListener('click', () => {
-    machineSlots.push({ name: '', modelCode: '', serial: '', included: true, origIndex: null });
+    machineSlots.push({ name: '', modelCode: '', serial: '', included: true, origIndex: null, price: '', currency: 'EUR' });
     renderMachineRows();
+    renderSaleBox();
     const inputs = document.querySelectorAll('#machine-rows input[data-slot-field="name"]');
     const last = inputs[inputs.length - 1];
     if (last) last.focus();
@@ -308,7 +352,14 @@ function selectInvoice(inv) {
     renderInvoiceList();
     renderMachineRows();
     renderFields();
+    renderSaleBox();
 }
+
+document.getElementById('record-sale').addEventListener('change', e => {
+    recordSale = e.target.checked;
+    renderMachineRows();
+    renderSaleBox();
+});
 
 document.getElementById('toggle-edit-btn').addEventListener('click', () => {
     manualEditAll = !manualEditAll;
@@ -362,9 +413,25 @@ document.getElementById('issue-btn').addEventListener('click', async () => {
     submitting = true;
     btn.disabled = true;
     try {
+        // No receipt picked from the list: the sale is recorded with the card - unless the number typed
+        // is a receipt Danfosal already has, then the card goes with that one.
+        let saleLink = null, salePlan = null, saleText = '';
+        const saleRows = includedSlots.map(rowOf);
+        if (!invoice && recordSale) {
+            if (invoiceNumber) saleLink = saleForInvoice(await findSalesByInvoice(db, invoiceNumber), invoiceNumber);
+            if (saleLink) saleText = `Fatura ${invoiceNo(saleLink)} është në Danfosal: garancia lidhet me të, nuk regjistrohet shitje e re.`;
+            else {
+                if (saleRows.some(r => !(r.price > 0))) { alert('Shkruani çmimin e shitjes për çdo makineri (ose hiqni ✓ te "Regjistro shitjen në Danfosal").'); return; }
+                if (saleRows.some(r => r.currency === 'ALL') && !lekRate) { alert('Kursi i Lekut nuk u gjet. Shkruani çmimet në euro.'); return; }
+                salePlan = saleFromCard({ rows: saleRows, products: productCatalog, customerName: klienti, invoiceNumber, lekPerEur: lekRate || 0 });
+                const nameOf = id => (productCatalog.find(p => p._id === id) || {}).name || id;
+                const lek = salePlan.sale.lek ? ` (${money(salePlan.sale.lek.total)} L me kursin ${salePlan.sale.lek.rate})` : '';
+                saleText = `Shitja në Danfosal, pa faturë ende:\n${salePlan.sale.items.map(i => `• ${i.name}: ${i.priceLek ? money(i.priceLek) + ' L' : '€' + money(i.price)}${i.productId ? '' : ' (nuk është në magazinë)'}`).join('\n')}\nTotali: €${money(salePlan.sale.total)}${lek}\nDalin nga magazina: ${salePlan.stock.length ? salePlan.stock.map(x => `${nameOf(x.productId)} −${x.qty}`).join(', ') : 'asgjë'}\nKur ta printoni faturën në EasyPOS, lidhet vetë me këtë shitje.`;
+            }
+        } else if (!invoice) saleText = 'Nuk regjistrohet shitje.';
         const confirmed = await confirmAction({
             title: 'Rishiko certifikatën e garancisë',
-            body: `Klienti: ${klienti}\nFatura: ${invoiceNumber || 'Manuale'}\nData e blerjes: ${purchaseLabel || '—'}\n\n${certItems.map((it, i) => `${i + 1}. ${it.name} · kodi ${it.modelCode || '—'} · S/N ${it.serialNumber || '—'}`).join('\n')}\n\nMbulesa: 12 muaj, nga data e blerjes.\n\n${corrections.length ? 'Ndryshimet që do të ruhen bashkë me certifikatën:\n' + corrections.join('\n') : 'Të dhënat e faturës dhe profilit janë të pandryshuara.'}`,
+            body: `Klienti: ${klienti}\nFatura: ${invoiceNumber || 'Manuale'}\nData e blerjes: ${purchaseLabel || '—'}\n\n${certItems.map((it, i) => `${i + 1}. ${it.name} · kodi ${it.modelCode || '—'} · S/N ${it.serialNumber || '—'}`).join('\n')}\n\nMbulesa: 12 muaj, nga data e blerjes.\n\n${corrections.length ? 'Ndryshimet që do të ruhen bashkë me certifikatën:\n' + corrections.join('\n') : 'Të dhënat e faturës dhe profilit janë të pandryshuara.'}${saleText ? '\n\n' + saleText : ''}`,
             confirmLabel: 'Konfirmo dhe lësho'
         });
         if (!confirmed) return;
@@ -375,10 +442,21 @@ document.getElementById('issue-btn').addEventListener('click', async () => {
         const cardDoc = doc(collection(db, 'warrantyCards'));
         const sourceRef = invoice ? doc(db, invoice.collectionName, invoice.id) : null;
         const customerRef = (nipt || telefon) ? (customer?.id ? doc(db, 'customers', customer.id) : doc(collection(db, 'customers'))) : null;
+        // The sale recorded with this card: line k is machine k of the card.
+        const saleRef = salePlan ? doc(collection(db, 'storeSales')) : null;
+        let newSale = null;
+        if (saleRef) {
+            const today = new Date();
+            const soldOn = purchaseDate && purchaseDate.toDateString() !== today.toDateString() ? new Date(purchaseDate.getFullYear(), purchaseDate.getMonth(), purchaseDate.getDate(), 12) : today;
+            newSale = saleFromCard({ rows: saleRows, products: productCatalog, customerName: klienti, customerId: customer?.id || customerRef?.id || null, certNo, cardId: cardDoc.id, invoiceNumber, lekPerEur: lekRate || 0 });
+            newSale.sale.timestamp = Timestamp.fromDate(soldOn);
+            certItems.forEach((it, k) => { it.sourceItemIndex = k; });
+        }
+        const linkedSale = invoice || saleLink || (saleRef && { id: saleRef.id, collectionName: 'storeSales' });
         const cardData = {
             certNo,
-            saleId: invoice ? invoice.id : null,
-            saleType: invoice ? (invoice.collectionName === 'onlineOrders' ? 'onlineOrder' : 'storeSale') : 'manual',
+            saleId: linkedSale ? linkedSale.id : null,
+            saleType: linkedSale ? (linkedSale.collectionName === 'onlineOrders' ? 'onlineOrder' : 'storeSale') : 'manual',
             customerName: klienti,
             items: certItems,
             location: 'Danfos',
@@ -420,8 +498,14 @@ document.getElementById('issue-btn').addEventListener('click', async () => {
             if (sourceRef && Object.keys(orderPatch).length) tx.update(sourceRef, orderPatch);
             if (customerRef && !customer?.id) tx.set(customerRef, { name: klienti, phone: telefon, nipt, email: '', address: '', status: 'Active', image: '' });
             else if (customerRef && Object.keys(customerPatch).length) tx.update(customerRef, customerPatch);
+            if (newSale) {
+                tx.set(saleRef, newSale.sale);
+                newSale.stock.forEach(x => tx.update(doc(db, 'products', x.productId), { stock: increment(-x.qty) }));
+            }
             tx.set(cardDoc, cardData);
         });
+        lastSaleNote = newSale ? `Shitja u regjistrua në Danfosal (€${money(newSale.sale.total)}): pret faturën e EasyPOS dhe lidhet vetë kur printohet`
+            : saleLink ? `Garancia u lidh me faturën ${escapeHtml(invoiceNo(saleLink))} në Danfosal` : '';
         if (customerRef) customersByName[klienti.toLowerCase()] = { id: customerRef.id, nipt, phone: telefon };
         issued = true;
         lastCertNo = certNo;
@@ -465,6 +549,7 @@ function renderIssuedPanel(cardId, customerName, certItems, purchaseLabel) {
       <div style="display:grid;gap:8px;font-size:13px;color:rgba(245,243,255,.72);">
         <span>✓ Fusha e garancisë u mbush ${activeInvoice ? 'nga fatura ' + escapeHtml(invoiceNo(activeInvoice) || activeInvoice.id.slice(0, 6)) : 'manualisht'}</span>
         <span>✓ Makineritë e zgjedhura dhe serialet u ruajtën në certifikatë</span>
+        ${lastSaleNote ? `<span>✓ ${lastSaleNote}</span>` : ''}
         <span>◷ Faqja e printimit hapet në aplikacionin kryesor</span>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
@@ -474,11 +559,13 @@ function renderIssuedPanel(cardId, customerName, certItems, purchaseLabel) {
 }
 
 async function init() {
-    const [invoices, customersSnap, productsSnap] = await Promise.all([
+    const [invoices, customersSnap, productsSnap, rate] = await Promise.all([
         loadRecentInvoices(db, 5),
         getDocs(collection(db, 'customers')),
-        getDocs(collection(db, 'products'))
+        getDocs(collection(db, 'products')),
+        loadLekRate(db)
     ]);
+    lekRate = rate;
     recentInvoices = invoices;
     customersByName = {};
     customersSnap.forEach(d => {
@@ -488,9 +575,10 @@ async function init() {
         customersByName[name.toLowerCase()] = { id: d.id, nipt: data.nipt || '', phone: data.phone || '' };
     });
     productCatalog = productsSnap.docs
-        .map(d => ({ name: (d.data().name || '').trim(), code: d.data().code || '' }))
+        .map(d => ({ ...d.data(), _id: d.id, name: (d.data().name || '').trim(), code: d.data().code || '' }))
         .filter(p => p.name);
     renderInvoiceList();
+    renderSaleBox();
     renderFields();
     renderMachineRows();
     document.getElementById('issue-btn').disabled = false;

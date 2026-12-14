@@ -6,6 +6,16 @@
 
 ---
 
+## [Released] - 2026-12-14 - A machine sold with a warranty card before its EasyPOS receipt is recorded as a sale (version 1.4.22, Garanci 1.3.0)
+
+Full details are in GOLDEN_MANIFEST.md, Finding #98. The old cards were linked or recorded the same day (backup in dataFixes/warranty-sales-2026-12-14).
+
+### Added
+- Danfos Garanci: issuing a card without a receipt from the list records the sale too. Each machine gets a price box, filled in with the shop price (in Lek for products priced in Lek). The machines leave stock, and the sale waits for its EasyPOS receipt. If the receipt number typed on the card is already in Danfosal, the card goes with that sale instead. Untick "Regjistro shitjen në Danfosal" for the card alone
+- Danfosal App: when that receipt is printed, it becomes the same sale by itself: serials, certificate, the day it was sold, and stock taken twice given back once. When more than one receipt could be it, or the receipt is in someone else's name, Sales and Today ask ("Same sale" / "Not the same")
+
+---
+
 ## [Live] - 2026-12-14 - The morning website sync waits for the internet after the PC wakes (no app release)
 
 Full details are in GOLDEN_MANIFEST.md, Finding #97.

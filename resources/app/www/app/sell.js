@@ -10,11 +10,13 @@ import { warrantyRemoveDialog } from './warrantyreturn.js';
 import { renderOnline, orderDetail } from './online.js';
 import { renderLeads } from './leads.js';
 import { renderImport } from './importpdf.js';
+import { joinWarrantySale, notSameWarrantySale } from './warrantylink.js';
+import { isWaiting, isJoined, WAIT_DAYS } from './warrantysale.js';
 import { db, collection, doc, writeBatch, increment, Timestamp, addDoc, updateDoc } from './firebase.js';
 import { esc, eur, int, pct, icon, plural, day, fold, money2, dateTime, toast, openDrawer, openModal } from './ui.js';
 import {
     VAT, WALKIN, saleTime, orderTime, orderTotal, saleSource, saleInvoiceNumber, shortInvoice,
-    netRevenue, saleNetCost, lineNetCost, productNetCost, productIdOfLine, rankProducts, productNameIndex, returnTime, returnTotal, returnLines, customerDirectory, customerKey, realSerial, cardsForSale, soldOrder
+    netRevenue, saleNetCost, lineNetCost, productNetCost, productIdOfLine, rankProducts, productNameIndex, returnTime, returnTotal, returnLines, customerDirectory, customerKey, realSerial, cardsForSale, soldOrder, toMs, hasOwnCard
 } from './data.js';
 
 const r2 = n => Math.round(n * 100) / 100;
@@ -35,10 +37,10 @@ function allRecords(model) {
         const src = saleSource(s);
         return {
             kind: 'sale', id: s._id, rec: s, t: saleTime(s), src, total: Number(s.total) || 0,
-            doc: inv ? `${s.type === 'easypos' ? 'Receipt' : 'Invoice'} ${shortInvoice(inv)}` : src === 'Till' ? 'Till sale' : src === 'Import' ? 'Imported sale' : 'Sale',
+            doc: inv ? `${s.type === 'easypos' ? 'Receipt' : 'Invoice'} ${shortInvoice(inv)}` : isWaiting(s) ? `Sold with ${s.warrantySale.certNo || 'a warranty card'}` : src === 'Till' ? 'Till sale' : src === 'Import' ? 'Imported sale' : 'Sale',
             who: s.clientName || s.customerName || '', items: s.items || [],
             margin: cost === null || !net ? null : (net - cost) / net, isReturn: !!s.isReturn, prepay: prepayChip(s),
-            online: !!(s.onlineOrderId || s._onlineOrder)
+            online: !!(s.onlineOrderId || s._onlineOrder), ws: warrantyChip(s)
         };
     });
     // A cancelled or returned order sold nothing: it stays under Online orders, not here.
@@ -67,7 +69,7 @@ function inPeriod(t, period, now) {
 }
 
 function renderSales(ctx) {
-    if (salesState.q === null) salesState.q = ctx.params.get('q') || '';
+    if (salesState.q === null) salesState.q = ctx.params.get('ws') ? 'waiting for receipt' : ctx.params.get('q') || '';
     if (salesState.q && !ctx._widened) { ctx._widened = true; salesState.period = 'all'; }   // opened from search: look everywhere
     const records = allRecords(ctx.model);
     ctx.setActions(`<a class="btn primary" href="#new">${icon('add')}New sale</a>`);
@@ -87,7 +89,7 @@ function renderSales(ctx) {
         const terms = fold(salesState.q).trim().split(/\s+/).filter(Boolean);
         const base = records.filter(r => inPeriod(r.t, salesState.period, now)).filter(r => {
             if (!terms.length) return true;
-            const hay = fold(`${r.doc} ${saleInvoiceNumber(r.rec)} ${r.who} ${r.items.map(i => i.name).join(' ')}`);
+            const hay = fold(`${r.doc} ${saleInvoiceNumber(r.rec)} ${r.who} ${r.items.map(i => i.name).join(' ')} ${r.rec && r.rec.warrantySale ? `${r.rec.warrantySale.certNo || ''} ${isWaiting(r.rec) ? 'waiting for receipt' : ''}` : ''}`);
             return terms.every(t => hay.includes(t));
         });
         ctx.body.querySelector('#s-src').innerHTML = [['all', 'All']].concat(SOURCES.map(s => [s, s])).map(([id, label]) => {
@@ -110,7 +112,7 @@ function renderSales(ctx) {
             const more = r.items.length > 1 ? ` +${r.items.length - 1}` : '';
             return `<tr data-kind="${r.kind}" data-id="${esc(r.id)}" tabindex="0">
                 <td class="muted" style="white-space:nowrap">${esc(dateTime(r.t))}</td>
-                <td>${esc(r.doc)}${r.prepay || ''}${r.online ? ' <span class="chip vio" title="The receipt of an online order - counted once, as an online sale">online order</span>' : ''}${r.isReturn ? ' <span class="chip bad">return</span>' : ''}${r.kind === 'refund' ? ' <span class="chip bad">money back</span>' : ''}</td>
+                <td>${esc(r.doc)}${r.prepay || ''}${r.ws || ''}${r.online ? ' <span class="chip vio" title="The receipt of an online order - counted once, as an online sale">online order</span>' : ''}${r.isReturn ? ' <span class="chip bad">return</span>' : ''}${r.kind === 'refund' ? ' <span class="chip bad">money back</span>' : ''}</td>
                 <td>${r.who && !WALKIN.test(r.who) ? esc(r.who) : '<span class="muted">walk-in</span>'}</td>
                 <td class="muted" style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${first ? esc(`${Number(first.quantity) || 1} × ${first.name || '?'}`) + more : '–'}</td>
                 <td><span class="chip">${esc(r.src)}</span></td>
@@ -128,7 +130,8 @@ function renderSales(ctx) {
     ctx.body.querySelector('#s-body').addEventListener('keydown', e => { if (e.key === 'Enter') open(e); });
     if (salesState.q && !ctx._openedFromQuery) {       // opened from Ctrl K on one invoice: show it
         ctx._openedFromQuery = true;
-        const hits = records.filter(r => fold(r.doc).includes(fold(salesState.q)));
+        const hits = ctx.params.get('ws') ? records.filter(r => r.kind === 'sale' && (ctx.model.warrantyPairs?.suggestions || []).some(x => x.w._id === r.id))
+            : records.filter(r => fold(r.doc).includes(fold(salesState.q)));
         if (hits.length === 1) saleDrawer(ctx, hits[0]);
     }
 }
@@ -153,6 +156,65 @@ function prepaySection(ctx, s) {
     return '';
 }
 
+// Warranty sales (Finding #98): sold with a card in Danfos Garanci before the EasyPOS receipt was
+// printed. Joined to the receipt by itself when nothing else could be meant; otherwise asked here.
+function warrantyChip(s) {
+    if (isWaiting(s)) return ' <span class="chip warn" title="Recorded with its warranty card in Danfos Garanci. When its EasyPOS receipt is printed, the two become one sale.">waiting for receipt</span>';
+    if (isJoined(s)) return ` <span class="chip" title="Sold with ${esc(s.warrantySale.certNo || 'a warranty card')} before this receipt was printed">${esc(s.warrantySale.certNo || 'warranty sale')}</span>`;
+    return '';
+}
+const receiptLine = r => `${esc(shortInvoice(saleInvoiceNumber(r)) || 'Receipt')} · ${esc(dateTime(saleTime(r)))} · ${r.clientName && !WALKIN.test(r.clientName) ? esc(r.clientName) : 'walk-in'} · ${esc((r.items || []).map(i => `${Number(i.quantity) > 1 ? i.quantity + ' × ' : ''}${i.name}`).join(', '))} · €${money2(r.total)}`;
+// Receipts printed after a warranty sale that could be its own: not joined, not an online order's, no card of their own.
+function receiptsAfter(ctx, w) {
+    const t = saleTime(w), own = hasOwnCard(ctx.model.warranties || []);
+    return ctx.model.sales.filter(r => r.type === 'easypos' && !r.isReturn && !r.warrantySale && !r.onlineOrderId && !r._onlineOrder && !own(r)
+        && saleTime(r) >= t - 86400000 && saleTime(r) <= t + WAIT_DAYS * 86400000).sort((a, b) => saleTime(a) - saleTime(b));
+}
+function warrantySaleSection(ctx, s) {
+    const ws = s.warrantySale;
+    const sugg = (ctx.model.warrantyPairs?.suggestions || []);
+    if (isWaiting(s)) {
+        const mine = sugg.filter(x => x.w._id === s._id);
+        const others = receiptsAfter(ctx, s).filter(r => !mine.some(x => x.r._id === r._id));
+        return `<section><h3>EasyPOS receipt</h3><p style="margin:0">Sold with certificate <b style="font-weight:500">${esc(ws.certNo || '')}</b> in Danfos Garanci, <span style="color:var(--warn)">without a till receipt yet</span>. The machines left stock with it. When its receipt is printed in EasyPOS, it becomes this sale by itself, unless more than one receipt could be it.${(ws.receipts || []).length ? ` Part of it is already on ${ws.receipts.map(x => esc(shortInvoice(x.invoiceNumber))).join(', ')}.` : ''}</p>
+            ${mine.length ? `<p style="margin:10px 0 4px"><b style="font-weight:500">Could be its receipt:</b></p>${mine.map(x => `<div class="line" style="align-items:center"><div><span>${receiptLine(x.r)}</span></div><span style="display:flex;gap:6px"><button class="btn" type="button" data-ws-join="${esc(x.r._id)}">Same sale</button><button class="btn ghost" type="button" data-ws-not="${esc(x.r._id)}">Not the same</button></span></div>`).join('')}` : ''}
+            ${others.length ? `<p style="margin:10px 0 4px" class="muted">Or pick its receipt:</p><div style="display:flex;gap:8px"><select id="ws-pick" style="flex:1;min-width:0"><option value="">Receipts printed since…</option>${others.map(r => `<option value="${esc(r._id)}">${receiptLine(r)}</option>`).join('')}</select><button class="btn" type="button" id="ws-pick-go">Same sale</button></div>` : ''}</section>`;
+    }
+    if (isJoined(s)) {
+        const at = toMs(ws.receiptAt);
+        const differs = Number(ws.recordedTotal) && Math.abs(Number(ws.recordedTotal) - (Number(s.total) || 0)) >= 0.01;
+        return `<section><h3>Warranty sale</h3><p style="margin:0">Sold on ${esc(dateTime(saleTime(s)))} with certificate <b style="font-weight:500">${esc(ws.certNo || '')}</b>, before this receipt was printed${at ? ` (${esc(dateTime(at))})` : ''}. It counts once, on the day it was sold${differs ? `; Garanci recorded €${money2(ws.recordedTotal)}, the receipt says €${money2(s.total)}` : ''}.</p></section>`;
+    }
+    // A receipt that may be a warranty sale's.
+    const mine = sugg.filter(x => x.r._id === s._id);
+    if (!mine.length) return '';
+    return `<section><h3>Warranty sale</h3>${mine.map(x => `<div class="line" style="align-items:center"><div><span>May be the receipt of the sale made with <b style="font-weight:500">${esc(x.w.warrantySale.certNo || '')}</b> on ${esc(dateTime(saleTime(x.w)))} (${esc(x.w.clientName || '')}: ${esc((x.w.items || []).map(i => i.name).join(', '))})</span></div><span style="display:flex;gap:6px"><button class="btn" type="button" data-ws-join-w="${esc(x.w._id)}">Same sale</button><button class="btn ghost" type="button" data-ws-not-w="${esc(x.w._id)}">Not the same</button></span></div>`).join('')}</section>`;
+}
+function wireWarrantySale(ctx, el, s, close) {
+    const byId = id => ctx.model.sales.find(x => x._id === id);
+    const run = async (w, r) => {
+        if (!w || !r) return;
+        const ok = await openModal({
+            title: `Is ${shortInvoice(saleInvoiceNumber(r)) || 'this receipt'} the receipt of ${w.warrantySale.certNo || 'the warranty sale'}?`, confirmLabel: 'Same sale',
+            body: `<p>The receipt becomes the sale: it keeps the serials and the certificate, and counts on the day the machine was sold (${esc(dateTime(saleTime(w)))}). The sale recorded in Garanci goes, and stock taken by both is given back once.</p>`
+        });
+        if (!ok) return;
+        try { toast(await joinWarrantySale(ctx.model, w, r) ? 'Joined: one sale, with its receipt' : 'Already joined'); close(); await ctx.reload(); }
+        catch (e) { toast(`Couldn't join: ${e.message}`, { bad: true }); }
+    };
+    const not = async (w, r) => {
+        if (!w || !r) return;
+        try { await notSameWarrantySale(w._id, r._id); toast('Noted: not the same sale'); close(); await ctx.reload(); }
+        catch (e) { toast(`Couldn't save: ${e.message}`, { bad: true }); }
+    };
+    el.querySelectorAll('[data-ws-join]').forEach(b => b.addEventListener('click', () => run(s, byId(b.dataset.wsJoin))));
+    el.querySelectorAll('[data-ws-not]').forEach(b => b.addEventListener('click', () => not(s, byId(b.dataset.wsNot))));
+    el.querySelectorAll('[data-ws-join-w]').forEach(b => b.addEventListener('click', () => run(byId(b.dataset.wsJoinW), s)));
+    el.querySelectorAll('[data-ws-not-w]').forEach(b => b.addEventListener('click', () => not(byId(b.dataset.wsNotW), s)));
+    const go = el.querySelector('#ws-pick-go');
+    if (go) go.addEventListener('click', () => { const id = el.querySelector('#ws-pick').value; if (id) run(s, byId(id)); });
+}
+
 function saleDrawer(ctx, r) {
     if (!r) return;
     if (r.kind === 'order') {
@@ -172,6 +234,7 @@ function saleDrawer(ctx, r) {
             <section><h3>Customer</h3><p style="margin:0">${r.who && !WALKIN.test(r.who) ? esc(r.who) : 'Walk-in'}${nipt ? ` <span class="chip">NIPT ${esc(nipt)}</span>` : ''}</p>
                 ${s.customerAddress ? `<p class="empty" style="margin:4px 0 0">${esc(s.customerAddress)}</p>` : ''}</section>
             ${prepaySection(ctx, s)}
+            ${warrantySaleSection(ctx, s)}
             <section><h3>Items</h3><div class="lines">${r.items.map(i => {
                 const c = lineNetCost(i); const q = Number(i.quantity) || 1;
                 const costText = c === null ? (i.isPrepayment ? 'known when the goods are invoiced' : i.isPrepaymentDeduction ? '<span style="color:var(--warn)">its prepayment isn\'t in Sales</span>' : '<span style="color:var(--warn)">unknown</span>')
@@ -183,6 +246,7 @@ function saleDrawer(ctx, r) {
                <button class="btn ghost" type="button" id="sd-delete" style="margin-left:auto;color:var(--bad)">${icon('delete')}Delete sale</button>`
     });
     el.querySelector('#sd-warranty').addEventListener('click', () => warrantyDialog(ctx, s));
+    wireWarrantySale(ctx, el, s, close);
     el.querySelector('#sd-delete').addEventListener('click', async () => {
         const knownIds = new Set(ctx.model.products.map(p => p._id));
         const restock = r.items.map(i => ({ pid: productIdOfLine(i, knownIds), q: Number(i.quantity) || 1, name: i.name })).filter(x => x.pid);

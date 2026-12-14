@@ -920,6 +920,69 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
+#### **98. A MACHINE SOLD WITH A GARANCI CARD BEFORE ITS EASYPOS RECEIPT WAS NOT A SALE AT ALL** — ✅ **RELEASED (December 14, 2026: Danfosal App 1.4.22; Danfos Garanci 1.3.0 built, the owner installs it)**
+
+The owner (14 Dec 2026): "sometimes i do sell out of easypos and record them later since i still didnt
+upload in the magazine the new items or if the easypos system doesent work, but i release a warranty for
+those sales. can you make so when i make a warranty card if nothing is coming from easy pos, you still
+record it as sale and identify the machine and everything, and latter when if i print any invoice from
+easypos you make the prooper link". Asked, the owner chose: the price box filled in with the shop
+price; ask in Danfosal when unsure; record and link the old cards.
+
+- **Cause:** Garanci's "Lësho garanci" without a receipt from the list saved only the card
+  (`saleType: 'manual'`, `saleId: null`). No sale, no stock movement, no revenue. When the receipt was
+  printed later, nothing linked it to the card. Of 32 cards on 14 Dec, 14 had no sale. 3 had a receipt
+  that is surely theirs (348, 368, 387/2026). 8 from December had none, and their machines had not
+  left stock (SC 3, SC 2 EasyFix, WD 3 + FJ 6, a STAR vacuum). 3 are unclear (a BD 50/50 from
+  September, a K 5 + PCL 6 and a K 4 from October).
+- **Garanci (issue.html):** with no receipt picked, a ticked box "Regjistro shitjen në Danfosal" adds a
+  price box to each machine. Picking the machine fills in the shop price (Lek for a product priced in
+  Lek, at the day's rate from `settings/exchangeRate`). The review shows the sale, its total and what
+  leaves stock. The card's transaction also writes a `storeSales` doc: `type: 'store'`,
+  `source: 'warranty'`, the machines linked to Stock by code (else exact name), their serials, `cost`
+  and `netCost`, the customer, the day of purchase, and
+  `warrantySale: {status: 'waiting', certNo, cardId}`. Linked machines get `stock: increment(-1)`, and
+  the card gets `saleId`/`saleType: 'storeSale'` with machine k = line k. A machine with no price is
+  refused. If the typed receipt number is a sale Danfosal already has (`findSalesByInvoice`: the
+  receipt number with or without the device suffix), the card goes with that sale and nothing new is
+  recorded. Unticked, it is the card alone, as before. Waiting sales are left out of "5 faturat e
+  fundit".
+- **Danfosal (warrantysale.js, warrantylink.js):** when the data loads (Today and every workspace), each
+  waiting sale is paired with the EasyPOS receipts printed from a day before to 45 days after it. The
+  same machine means the same Stock product, else the same code, else one name inside the other.
+  Receipts are left out when they are an online order's, have a card of their own, or are returns. A
+  pair joins by itself when the receipt carries the number typed on the card, or the card's customer,
+  or when it is the only receipt with all of the sale's machines and nobody else's name, for the only
+  sale it can be (or the only sale whose machines it has exactly). Anything else is a question in Sales
+  ("Same sale" / "Not the same", kept in `settings/warrantySales.notSame`, or "pick its receipt"), with
+  an item on Today.
+- **Joining (one transaction):** the receipt becomes the sale. It gets the serials, the card's customer if
+  it says walk-in, and the day the machine was sold (`timestamp`; the print time is kept in
+  `warrantySale.receiptAt`). It also gets `warrantySale: {status: 'linked', certNo, cardId,
+  recordedSaleId, recordedTotal}`. The waiting sale is deleted, or keeps only the machines the receipt
+  didn't have. The card's `saleId`, `sourceItemIndex` and invoice number move to the receipt. Stock
+  that both took comes back once: Garanci's line and the bridge's matched line (`productId`). A
+  receipt line the till didn't know gets the warranty line's product as `costProductId`, so Stock ›
+  Link receipt items doesn't ask about it and take it twice. "No EasyPOS receipt for N days" uses
+  `receiptAt`. The EasyPOS bridge is unchanged.
+- **Checked:** `tests/warrantysale.test.mjs` (10 tests: product by code/name, shop price, the sale behind
+  a card, a typed receipt number, which receipt can be whose, joined only when nothing else could be
+  meant, joining, two of one model on one line, a machine the receipt lacks, the Garanci copy). All 133
+  `node --test` tests pass. `tests/warranty-sale-flow/warranty-sale-flow.cjs` (Electron, fake
+  Firestore) passed both screens: Garanci 20 checks, Danfosal 9. `tests/lease-flow` still passes after
+  the shared fixture learned increment, range queries and `tx.delete`. Danfos HQ's `sync-apps.py`
+  patch still applies to the new issue.html. A read-only run against the live data showed what the
+  backfill would write: no receipt printed since matches the 8 December cards.
+- **Old cards (14 Dec, the owner's OK; backup `dataFixes/warranty-sales-2026-12-14`):** GAR-0006, 0016 and
+  0036 now point at receipts 348, 368 and 387/2026. GAR-0022 and 0023 (October) and the 8 December
+  cards are sales waiting for their receipt, at shop prices (Lek at 89.43). Their machines left stock,
+  except the K 4 of GAR-0023: the 30 Nov count had already set it to 0, so that line carries the product
+  as `costProductId` only and takes no stock. GAR-0017 (BD 50/50, 30 Sep) is left for the owner: the
+  name on the card is not the one on the 21 Sep invoice the owner thought of, but it is the one on
+  receipt 367/2026 (10 Oct).
+
+---
+
 #### **97. THE MORNING WEBSITE SYNC GAVE UP WHEN THE PC HAD JUST WOKEN AND THE INTERNET WAS NOT BACK YET** — ✅ **LIVE (December 14, 2026: the scheduled task runs the checkout's `tools/website-sync`, no app release needed)**
 
 Found in the owner's check-up of 14 Dec 2026 ("can you check how the apps are doing"). The owner, asked: "yes do both".

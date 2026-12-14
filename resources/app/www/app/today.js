@@ -107,6 +107,13 @@ export function needsYou(a) {
     // Online orders that may also have an easyPOS receipt (Finding #87).
     if (a.receiptMaybe && a.receiptMaybe.length) items.push({ sev: 'info', title: `${plural(a.receiptMaybe.length, 'online order may', 'online orders may')} also have an easyPOS receipt`,
         why: 'Same products and money a day or two apart. If it’s the same sale, say so in Online orders and it counts once.', action: ['Check them', 'sell.html#online'] });
+    // Sales recorded with a warranty card before their receipt, and receipts printed since that may be
+    // theirs but could also be someone else's (Finding #98).
+    if (a.warrantyMaybe && a.warrantyMaybe.length) {
+        const sales = new Set(a.warrantyMaybe.map(x => x.w._id));
+        items.push({ sev: 'info', title: `${plural(sales.size, 'sale', 'sales')} made with a warranty card may have ${sales.size === 1 ? 'its' : 'their'} EasyPOS receipt now`,
+            why: 'Same machine, printed after it. If it’s the same sale, say so and it counts once, with the serial and the certificate on the receipt.', action: ['Check', 'sell.html?ws=1#sales'] });
+    }
     // Cash the courier still holds: shipped or delivered, not marked paid (Finding #85).
     if (a.courier && a.courier.list.length && a.courier.list[0].days >= 3) {
         const c = a.courier, oldest = c.list[0];

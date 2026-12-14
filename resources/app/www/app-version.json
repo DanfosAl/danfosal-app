@@ -1,11 +1,11 @@
 {
-  "version": "1.4.24",
+  "version": "1.4.25",
   "date": "2026-12-14",
   "notes": "A warranty card made in Danfosal prints its catalogue number",
   "minNative": "1.4.2",
-  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.24/Danfosal-App-1.4.24.apk",
-  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.24/danfosal-www-1.4.24.zip",
-  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.24/Danfosal-App-Setup-1.4.24.exe",
-  "bundleSha256": "29fd16080f77c3a023ea1078f2fd929599992f124a87feaac0ee47392b9ee50c",
-  "bundleBytes": 517790
+  "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.25/Danfosal-App-1.4.25.apk",
+  "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.25/danfosal-www-1.4.25.zip",
+  "desktop": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.25/Danfosal-App-Setup-1.4.25.exe",
+  "bundleSha256": "08127c67269174c72acda49df5020342959acbea5b25f9ea44a19192da77396f",
+  "bundleBytes": 526763
 }

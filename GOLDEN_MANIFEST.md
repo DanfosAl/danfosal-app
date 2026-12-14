@@ -920,7 +920,7 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
-#### **99. CUSTOMS THAT ARRIVED AFTER THE DELIVERY WAS BOOKED; DUTY SHARED BY CUSTOMS CODE, NOT OVER EVERYTHING** — 🟡 **DATA DONE (December 14, 2026); the Purchases screen part ships with the next app release**
+#### **99. CUSTOMS THAT ARRIVED AFTER THE DELIVERY WAS BOOKED; DUTY SHARED BY CUSTOMS CODE, NOT OVER EVERYTHING** — ✅ **RELEASED (December 14, 2026: data fixed; Danfosal App 1.4.23 on GitHub, Hosting, this PC and Danfos HQ)**
 
 The November Kärcher delivery was booked into stock on 4 Dec before its Albanian customs declaration
 (Finding #93, the owner's choice), so its cost was Kärcher's net price only. The final declaration

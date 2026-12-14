@@ -1,7 +1,7 @@
 {
   "version": "1.4.25",
   "date": "2026-12-14",
-  "notes": "A warranty card made in Danfosal prints its catalogue number",
+  "notes": "Courier fee: what delivery costs, by town and weight",
   "minNative": "1.4.2",
   "apk": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.25/Danfosal-App-1.4.25.apk",
   "bundle": "https://github.com/DanfosAl/danfosal-app/releases/download/v1.4.25/danfosal-www-1.4.25.zip",

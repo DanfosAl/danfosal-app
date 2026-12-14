@@ -920,7 +920,7 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
-#### **101. COURIER FEE: WHAT DELIVERY COSTS, BY TOWN AND WEIGHT (DANFOSAL + DANFOS HQ)** — 🟡 **BUILT, NOT YET RELEASED (December 14, 2026)**
+#### **101. COURIER FEE: WHAT DELIVERY COSTS, BY TOWN AND WEIGHT (DANFOSAL + DANFOS HQ)** — ✅ **RELEASED (December 14, 2026: Danfosal App 1.4.25 on GitHub, Hosting, this PC and Danfos HQ)**
 
 The owner (14 Dec 2026), with the courier's price list open in Chrome: a button in Danfos HQ to work out
 the courier fee when a customer asks, in Danfosal too if needed, and for orders to know each machine's

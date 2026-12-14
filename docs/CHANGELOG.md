@@ -1,12 +1,12 @@
 #  CHANGELOG - Danfosal App
 
 **Project:** Danfosal Business Intelligence App  
-**Version:** 1.4.24  
+**Version:** 1.4.25  
 **Last Updated:** December 14, 2026
 
 ---
 
-## [Unreleased] - 2026-12-14 - Courier fee: what delivery costs, by town and weight (Danfosal + Danfos HQ)
+## [Released] - 2026-12-14 - Courier fee: what delivery costs, by town and weight (version 1.4.25, Danfosal + Danfos HQ)
 
 Full details are in GOLDEN_MANIFEST.md, Finding #101. The courier's price list and 55 Kärcher packed weights were saved the same day (record in dataFixes/courier-fee-setup-2026-12-14).
 

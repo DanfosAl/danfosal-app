@@ -983,8 +983,8 @@ price; ask in Danfosal when unsure; record and link the old cards.
   sale.
 - **Release (14 Dec):** GitHub release v1.4.22 published, so desktops update themselves; installed on
   the shop PC; Danfos HQ's copies refreshed. The Hosting step stopped because the Firebase sign-in had
-  expired, so phones and the web version wait for `npx firebase deploy --only hosting` (in resources\app)
-  after `npx firebase login --reauth`.
+  expired. The owner signed in again and Hosting was deployed the same day: the web version and the
+  phones' manifest say 1.4.22.
 
 ---
 

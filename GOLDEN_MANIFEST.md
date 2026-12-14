@@ -936,9 +936,10 @@ picks, with a confirmation.)
   merged, compared by `customerKey`), a profile is created: `customers` {name, status Active,
   source 'warranty'}. `hasProfile()` exported for that check.
 - Data: the 15:32 sale given the name and the buyer a profile (record
-  `dataFixes/warranty-card-name-0041-2026-12-14`). No other sale had a named card and no name. Six
-  earlier buyers named on both sale and card still have no profile (Customers shows "no profile";
-  left as they were).
+  `dataFixes/warranty-card-name-0041-2026-12-14`). No other sale had a named card and no name. At the
+  owner's word the six earlier buyers named on both sale and card (GAR-2026-0033 to 0039) were given
+  profiles too, with the phone and address their order carried where there was one (record
+  `dataFixes/warranty-buyer-profiles-2026-12-14`). Every warranty-card buyer now has a profile.
 - Test: `tests/warranty-sale-flow` (danfosal): a walk-in till sale's card names the buyer, the sale
   and the list take it, one profile; a second card for the same buyer makes no second profile; a card
   for a named sale's buyer makes the profile.

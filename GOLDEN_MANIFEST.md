@@ -920,6 +920,28 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
+#### **105. NEW YEAR PRICES 2027: MACHINES +8.1%, WITH THE SHOP PC OFF ON THE DAY** — ✅ **DANFOSAL DONE (December 30, 2026); THE WEBSITE FOLLOWS BY ITSELF ON 1 JANUARY, 00:05** (tools only, nothing to release)
+
+The owner (30 Dec 2026): prices up 8.1% from 1 January, machines only ("not accessories or detergents"),
+without a cloud job, and the shop PC off over the holiday.
+
+- **Danfosal**: `tools/price-rise/price-rise.mjs` raised 93 machines on 30 Dec in one transaction, with a
+  backup (`dataFixes/price-rise-2027-01`), a mark on each product and a price-history entry. It runs once;
+  `--undo` puts the old prices back and leaves alone any price changed since. Two machines were then kept
+  at a higher price by the owner (`dataFixes/price-keep-higher-2026-12-30`).
+- **Machines** are Kärcher part numbers starting with 1., plus a short list of the other brands' machines.
+- **Website**: a small WordPress plugin of our own (`danfos-cmimet-2027`, kept with the site's other
+  plugins, not in this repository) raises the same machines once, at 00:05 on 1 January.
+- **Order matters**: the website sync copies Danfosal's Lek prices to the site, so
+  `tools/website-sync/website-sync.mjs` sends no price before that hour.
+- **Rounding**: Lek to the nearest 100 (under 1,000: nearest 10), whole-number sums in both tools, compared
+  on 4,208 Lek values with no difference.
+- **Checked**: `resources/app/tests/price-rise.test.mjs`; after the run all 93 were right and no other
+  product had moved; the sync's dry run said the website prices are held.
+- **To clean up in January**: see that the website's rise ran, then remove the plugin and the hold.
+
+---
+
 #### **104. THE VAT PAYMENT ORDER WAS NOT RECOGNISED: PAPER AUTOPILOT LEFT IT IN DOWNLOADS** — ✅ **FIXED (December 14, 2026; tools only, nothing to release)**
 
 The owner (14 Dec 2026) asked for the new tax and service papers in Downloads to be filed and recorded as

@@ -253,6 +253,12 @@ async function recountLek(db, products, rate) {
 // 4.12.1 or newer; 4.12.0 answers "unknown status" for those and changes nothing else about them).
 async function applyToWebsite(s, catalogue, products, rate, onOrder = null) {
     const changes = websiteChanges(catalogue, products, rate && rate.lekPerEur, onOrder);
+    // New year prices (owner, 30 Dec 2026): Danfosal's machines went up on 30 Dec, the website raises its own
+    // on 1 January at 00:05 (plugin danfos-cmimet-2027). Until then no price goes to the website.
+    if (changes.prices.length && Date.now() < Date.parse('2027-01-01T00:05:00+01:00')) {
+        log(`  ${changes.prices.length} website price(s) held until 1 January 2027`);
+        changes.prices = [];
+    }
     changes.stock.forEach(c => log(`  website stock: ${c.name}: ${c.from} -> ${c.status}`));
     changes.prices.forEach(c => log(`  website price: ${c.name}: ${c.lek ? `${c.regular_price} € (${c.lek} L)` : 'Lek line off (euro price again)'}`));
     changes.skipped.forEach(c => log(`  website left alone: ${c.name}: ${c.why}`));

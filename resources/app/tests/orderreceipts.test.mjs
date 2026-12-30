@@ -8,7 +8,7 @@ import { pairOrdersWithReceipts, matchKind, linkUpdates } from '../www/app/order
 const NOW = new Date(2026, 10, 19, 12).getTime();
 const H = 3600000, D = 24 * H;
 const orderTime = o => o.timestamp, saleTime = s => s.timestamp;
-const opt = { orderTime, saleTime };
+const opt = { orderTime, saleTime, now: NOW };   // the 30-day window counts from NOW, not from today
 const order = (id, extra = {}) => ({ _id: id, clientName: 'Test Arben Hoxha', telephone: '069 123 4567', status: 'Ordered', timestamp: NOW,
     items: [{ id: 'sc3', name: 'Test SC 3 EasyFix', quantity: 1, price: 199 }], price: 199, ...extra });
 const receipt = (id, extra = {}) => ({ _id: id, clientName: 'Klient privat', total: 199, timestamp: NOW + 2 * H,

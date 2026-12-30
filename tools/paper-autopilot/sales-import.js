@@ -8,7 +8,9 @@
 //   - it isn't a sale already (same number AND an invoice-type sale or the same total: e-invoice
 //     and till numbers share the "63/2026" form, so the number alone would fool it);
 //   - every line is matched to a catalogue product; the lines add up to the subtotal;
-//   - there is a buyer and a euro total (an invoice in lek needs the day's rate from the owner).
+//   - there is a buyer and a total. One in lek is put in euros at the Bank of Albania's rate
+//     (settings/exchangeRate, which the website sync keeps) when that is within a week of the
+//     invoice, else at the till's rate; when both are older it waits, read, for the owner.
 // Otherwise it waits in Sell > Import invoice, already read, with the reason. Each outcome is a
 // record in `salesImports`. Older e-invoices are left alone: many were recorded other ways (a till
 // sale, the 2025 import) and only a person can tell.
@@ -99,6 +101,20 @@ export function tillRate(sales, day) {
     return best;
 }
 
+// The rate for a platform e-invoice in lek: the Bank of Albania's when it was read within a week of
+// the invoice's day, else the till's of that week. When both are further away, the nearer one, with
+// old: true - the sale then waits for the owner. null when there is no rate at all.
+export function platformRate(stored, sales, day) {
+    const noon = new Date(day).getTime(), far = t => Math.abs(noon - t);
+    const bankDay = invoiceDay(stored && stored.date) || (stored && stored.fetchedAt ? new Date(ms(stored.fetchedAt)) : null);
+    const bank = Number(stored && stored.lekPerEur) > 50 && bankDay ? { rate: Number(stored.lekPerEur), t: bankDay.getTime(), of: 'the Bank of Albania' } : null;
+    const till = tillRate(sales, day), tills = till ? { ...till, of: 'the till' } : null;
+    const near = [bank, tills].find(r => r && far(r.t) <= RATE_DAYS * 86400000);
+    if (near) return { ...near, old: false };
+    const nearest = [bank, tills].filter(Boolean).sort((a, b) => far(a.t) - far(b.t))[0];
+    return nearest ? { ...nearest, old: true } : null;
+}
+
 // An easyPOS e-invoice as the processor's reader would give it: { success, data | error }, with
 // the rate used and anything about it a person should check.
 function easyPOSRead(inv, sales) {
@@ -116,7 +132,9 @@ function easyPOSRead(inv, sales) {
 }
 
 // include: older e-invoices the owner asked for by name (a prepayment from before SALES_FROM).
-export async function importSales({ dest, out, dry = false, log = () => {}, include = [] }) {
+// again: papers waiting for a look, to be read once more (after a reader improved); rate: the lek
+// rate the owner gave for those.
+export async function importSales({ dest, out, dry = false, log = () => {}, include = [], again = [], rate = null }) {
     const result = { added: [], review: [], already: [] };
     const wanted = new Set(include.map(p => resolve(dest, p).toLowerCase()));
     // Oldest first, so a prepayment is in Sales before the final invoice that deducts it.
@@ -127,8 +145,11 @@ export async function importSales({ dest, out, dry = false, log = () => {}, incl
     let state = {};
     try { state = JSON.parse(readFileSync(statePath, 'utf8')); } catch { }
 
-    const todo = [];
-    for (const f of files) { const h = await sha256(f); if (!state[h]) todo.push({ f, h }); }
+    const todo = [], reread = new Set(again.map(p => resolve(dest, p).toLowerCase()));
+    for (const f of files) {
+        const h = await sha256(f), asked = reread.has(resolve(f).toLowerCase()) && state[h] === 'review';
+        if (!state[h] || asked) todo.push({ f, h, asked });
+    }
     if (!todo.length) return result;
 
     const { initializeFirebase } = require('../../resources/app/firebase-admin-config.js');
@@ -139,7 +160,9 @@ export async function importSales({ dest, out, dry = false, log = () => {}, incl
     const products = (await db.collection('products').get()).docs.map(d => ({ _id: d.id, ...d.data() }));
     const sales = (await db.collection('storeSales').get()).docs.map(d => ({ id: d.id, ...d.data() }));
 
-    for (const { f, h } of todo) {
+    const bankRate = (await db.collection('settings').doc('exchangeRate').get()).data() || null;
+
+    for (const { f, h, asked } of todo) {
         const file = relative(dest, f);
         let text, read;
         if (isEasyPOS(f)) {
@@ -153,6 +176,14 @@ export async function importSales({ dest, out, dry = false, log = () => {}, incl
         } else {
             text = await invoiceText(f);
             read = await quietly(() => proc.extractAlbanianInvoiceFromText(text, {}));
+            if (!read.success && /conversion rate/i.test(read.error || '')) {
+                const day = invoiceDay(basename(f).slice(0, 10)) || new Date();
+                const r = asked && rate > 1 ? { rate, t: day.getTime(), of: 'the owner', old: false } : platformRate(bankRate, sales, day);
+                if (r) {
+                    read = await quietly(() => proc.extractAlbanianInvoiceFromText(text, { conversionRate: r.rate }));
+                    Object.assign(read, { rate: r.rate, rateFrom: day10(r.t), rateOf: r.of, notes: r.old ? [`invoice in lek: converted at ${r.rate}, the rate of ${r.of} from ${day10(r.t)}: check it`] : [] });
+                }
+            }
         }
         const why = [...(read.notes || [])];
         let d = null, kind = null;
@@ -185,13 +216,14 @@ export async function importSales({ dest, out, dry = false, log = () => {}, incl
             if (!d.items.length) why.push('no lines read');
             if (unlinked.length) why.push(`not matched to a product: ${unlinked.join(', ')}`);
             const lines = d.items.reduce((s, i) => s + (Number(i.lineTotal) || 0), 0);
-            if (Math.abs(lines - (Number(d.subtotal) || 0)) > 0.05) why.push(`lines add up to €${lines.toFixed(2)}, the subtotal says €${Number(d.subtotal || 0).toFixed(2)}`);
+            // In lek each line is rounded to the cent on its own, so many lines may drift a little more.
+            if (Math.abs(lines - (Number(d.subtotal) || 0)) > Math.max(0.05, read.rate ? 0.01 * d.items.length : 0) + 1e-9) why.push(`lines add up to €${lines.toFixed(2)}, the subtotal says €${Number(d.subtotal || 0).toFixed(2)}`);
             if (!String(d.customerName || '').trim()) why.push('no buyer read');
             if (!(Number(d.total) > 0)) why.push('no total read');
         }
         const record = { invoiceNumber: d?.invoiceNumber || '', date: d?.date || basename(f).slice(0, 10), customerName: d?.customerName || '', customerNipt: d?.customerNipt || '',
             total: Number(d?.total) || 0, file, at: new Date().toISOString(), confidence: read.confidence || 0, ...(kind ? { kind } : {}),
-            ...(isEasyPOS(f) ? { from: 'easyPOS' } : {}), ...(read.rate ? { lekPerEur: read.rate, rateFrom: read.rateFrom } : {}) };
+            ...(isEasyPOS(f) ? { from: 'easyPOS' } : {}), ...(read.rate ? { lekPerEur: read.rate, rateFrom: read.rateFrom, rateOf: read.rateOf || 'the till' } : {}) };
         if (why.length) {
             result.review.push({ ...record, reason: why.join('; ') });
             if (!dry) { state[h] = 'review'; await db.collection('salesImports').doc(h.slice(0, 20)).set(clean({ ...record, status: 'needs-review', reason: why.join('; '), data: d })); }
@@ -223,7 +255,7 @@ export async function importSales({ dest, out, dry = false, log = () => {}, incl
             result.added.push({ ...record, saleId: saved.saleId, ...(link ? { link } : {}) });
             state[h] = 'imported';
             await db.collection('salesImports').doc(h.slice(0, 20)).set(clean({ ...record, status: 'imported', saleId: saved.saleId, customerId: saved.customerId || null, ...(link ? { link } : {}) }));
-            log(`sale added: invoice ${record.invoiceNumber} ${record.customerName} €${record.total}${read.rate ? ` (from lek at ${read.rate}, the till's rate of ${read.rateFrom})` : ''}`);
+            log(`sale added: invoice ${record.invoiceNumber} ${record.customerName} €${record.total}${read.rate ? ` (from lek at ${read.rate}, the rate of ${record.rateOf}, ${read.rateFrom})` : ''}`);
         } else {
             result.review.push({ ...record, reason: `saving failed: ${saved?.error || 'unknown'}` });
             state[h] = 'review';

@@ -185,6 +185,13 @@ read, in Sell › Import invoice with the reason. Each outcome is a record in Fi
 `salesImports`; `sales-import.json` in the reports folder remembers which files were handled.
 Older e-invoices are left alone: many were recorded another way (a till sale, lek amounts).
 
+A platform e-invoice **in lek** is put in euros at the Bank of Albania's rate (Firestore
+`settings/exchangeRate`, kept by the website sync) when that is within a week of the invoice, else at
+the till's rate of that week. When both are older it is converted at the nearer one but waits for a
+look, saying so. `node autopilot.js --sales --again "Sales invoices/2026/<file>.pdf"` reads a waiting
+invoice once more; `--rate 90` with it uses the rate the owner gives. `node --test sales-import.test.js`
+checks the choice of rate.
+
 **Prepayments** (`www/app/prepayment.js`): a prepayment invoice ("Parapagim ...") goes in as a
 prepayment, nothing taken from stock; the final invoice, which deducts it with a negative line
 "Zbritje parapagimi sipas fatures 45/2026", takes the goods from stock and is linked to it, with the

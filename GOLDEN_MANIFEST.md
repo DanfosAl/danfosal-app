@@ -920,6 +920,24 @@ Packaging them was considered and rejected: the bridge needs `serviceAccountKey.
 
 ---
 
+#### **106. E-INVOICES IN LEK FROM THE PLATFORM NEVER REACHED SALES** — ✅ **FIXED (December 30, 2026; tools only, nothing to release)**
+
+The owner (30 Dec 2026) showed two rows under Sell › Import invoice › From Downloads: "?", €0.00, "needs
+the day's exchange rate". One had waited since November.
+
+- **Why**: `tools/paper-autopilot/sales-import.js` could convert easyPOS's e-invoices in lek, but not those
+  of the Platforma Qendrore. They were kept with no data, so Review only said to import the PDF by hand.
+- **Now**: a platform e-invoice in lek is converted at the Bank of Albania's rate (`settings/exchangeRate`)
+  when that is within a week of the invoice, else at the till's rate of that week. When both are older it
+  waits for the owner, but read, so Review opens it. The record says which rate was used.
+- **Reading one again**: `node autopilot.js --sales --again "<file>"`, with `--rate` for a rate the owner gives.
+- **Data**: the two invoices were added at the owner's word, and two older euro ones that had never been
+  downloaded were filed and added the same day.
+- **Checked**: `sales-import.test.js` (new) and the other paper-autopilot tests pass; a dry run gave the same
+  figures as the saved sales; a second run adds nothing.
+
+---
+
 #### **105. NEW YEAR PRICES 2027: MACHINES +8.1%, WITH THE SHOP PC OFF ON THE DAY** — ✅ **DANFOSAL DONE (December 30, 2026); THE WEBSITE FOLLOWS BY ITSELF ON 1 JANUARY, 00:05** (tools only, nothing to release)
 
 The owner (30 Dec 2026): prices up 8.1% from 1 January, machines only ("not accessories or detergents"),
